@@ -16,6 +16,7 @@ private func jsonPatchError(message: String, operationIndex!: Int64 = -1,
  * RFC 6902 JSON Patch 操作类型；字符串形式采用标准小写操作名。
  *
  * @group 10-application 应用 API
+ * @tag patch
  */
 @Derive[Equatable]
 public enum JsonPatchOperationKind <: ToString {
@@ -69,6 +70,7 @@ public enum JsonPatchOperationKind <: ToString {
      * replace
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public func toString(): String {
         match (this) {
@@ -86,30 +88,43 @@ public enum JsonPatchOperationKind <: ToString {
  * 一个经过必要字段检查的 JSON Patch 操作；构造时复制 `value`，路径对象本身不可变。
  *
  * @group 10-application 应用 API
+ * @tag patch
  */
 public class JsonPatchOperation {
     /**
      * 操作类型，决定 `source` 和 `value` 哪些字段必需。
      *
+     * @return 该操作的标准操作类型；由构造时传入，之后不再改变。
+     *
      * @group 10-application 应用 API
+     * @tag patch
      */
     public let kind: JsonPatchOperationKind
     /**
      * 写入或测试的目标 JSON Pointer。
      *
+     * @return 操作目标位置的不可变指针对象。
+     *
      * @group 10-application 应用 API
+     * @tag patch
      */
     public let path: JsonPointer
     /**
      * Move、Copy 操作的来源指针；其他操作不使用此字段。
      *
+     * @return 有来源指针时为 `Some`，其他操作为 `None`。
+     *
      * @group 10-application 应用 API
+     * @tag patch
      */
     public let source: Option<JsonPointer>
     /**
      * Add、Replace、Test 操作持有的值副本；构造后仍可通过可变 JsonNode 修改其内容。
      *
+     * @return 持有的独立值副本；`Add`、`Replace`、`Test` 之外为 `None`。
+     *
      * @group 10-application 应用 API
+     * @tag patch
      */
     public let value: Option<JsonNode>
 
@@ -133,6 +148,7 @@ public class JsonPatchOperation {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public init(kind: JsonPatchOperationKind, path: JsonPointer,
         source!: Option<JsonPointer> = None<JsonPointer>,
@@ -152,6 +168,7 @@ public class JsonPatchOperation {
  * 可复用的 RFC 6902 操作序列；应用时先处理独立副本，失败不会把部分操作写入输入树。
  *
  * @group 10-application 应用 API
+ * @tag patch
  */
 public class JsonPatch {
     private let patchOperations: Array<JsonPatchOperation>
@@ -173,6 +190,7 @@ public class JsonPatch {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public init(operations: Array<JsonPatchOperation>) {
         let copied = ArrayList<JsonPatchOperation>(operations.size)
@@ -200,6 +218,7 @@ public class JsonPatch {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public static func parse(text: String,
         config!: JsonReadOptions = JsonReadOptions(duplicateKeyPolicy: JsonDuplicateKeyPolicy.Reject)): JsonPatch {
@@ -223,6 +242,7 @@ public class JsonPatch {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public static func fromValue(value: JsonValueView): JsonPatch {
         if (value.kind() != JsonKind.Array) {
@@ -252,6 +272,7 @@ public class JsonPatch {
      * remove
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public func operations(): Array<JsonPatchOperation> {
         let result = ArrayList<JsonPatchOperation>(patchOperations.size)
@@ -283,6 +304,7 @@ public class JsonPatch {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public func apply(target: JsonValueView, limits!: JsonPatchLimits = JsonPatchLimits.defaults): JsonNode {
         enforceWorkLimit(patchOperations.size, limits.maxOperations, "patch operations")
@@ -317,6 +339,7 @@ public class JsonPatch {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public func applyInPlace(target: JsonNode,
         limits!: JsonPatchLimits = JsonPatchLimits.defaults): JsonNode {
@@ -329,6 +352,7 @@ public class JsonPatch {
  * RFC 7396 Merge Patch：对象递归合并，值为 null 的成员被删除，非对象 Patch 替换整个目标。
  *
  * @group 10-application 应用 API
+ * @tag patch
  */
 public class JsonMergePatch {
     /**
@@ -355,6 +379,7 @@ public class JsonMergePatch {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public static func apply(target: JsonValueView, patch: JsonValueView,
         limits!: JsonPatchLimits = JsonPatchLimits.defaults): JsonNode {
@@ -385,6 +410,7 @@ public class JsonMergePatch {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag patch
      */
     public static func applyInPlace(target: JsonNode, patch: JsonNode,
         limits!: JsonPatchLimits = JsonPatchLimits.defaults): JsonNode {

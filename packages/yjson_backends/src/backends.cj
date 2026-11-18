@@ -6,6 +6,7 @@ import yjson.*
  * 后端在输入与输出时采用的缓冲方式；该信息描述实现行为，不改变流的所有权。
  *
  * @group 10-application 应用 API
+ * @tag stream
  */
 public enum JsonStreamBufferingMode {
     /**
@@ -26,36 +27,52 @@ public enum JsonStreamBufferingMode {
  * 实际持有后端文档的引擎元数据；各字段在构造后不可变。
  *
  * @group 10-application 应用 API
+ * @tag native
  */
 public class JsonBackendMetadata {
     /**
      * 引擎名称，例如 `custom-native`。
      *
+     * @return 引擎标识文本，例如 `custom-native`。
+     *
      * @group 10-application 应用 API
+     * @tag native
      */
     public let name: String
     /**
      * 引擎版本；不能由此推断跨版本兼容性。
      *
+     * @return 引擎版本文本，不表示兼容性承诺。
+     *
      * @group 10-application 应用 API
+     * @tag native
      */
     public let version: String
     /**
      * 引擎是否使用原生实现。
      *
+     * @return 引擎是否由原生实现支撑的布尔标记。
+     *
      * @group 10-application 应用 API
+     * @tag native
      */
     public let native: Bool
     /**
      * 解码时实际采用的缓冲方式。
      *
+     * @return 解码方向采用的缓冲方式枚举值。
+     *
      * @group 10-application 应用 API
+     * @tag native
      */
     public let decodeBuffering: JsonStreamBufferingMode
     /**
      * 编码时实际采用的缓冲方式。
      *
+     * @return 编码方向采用的缓冲方式枚举值。
+     *
      * @group 10-application 应用 API
+     * @tag native
      */
     public let encodeBuffering: JsonStreamBufferingMode
 
@@ -80,6 +97,7 @@ public class JsonBackendMetadata {
      * false
      * ```
      * @group 10-application 应用 API
+     * @tag native
      */
     public init(name: String, version: String, native: Bool,
         decodeBuffering: JsonStreamBufferingMode,
@@ -95,7 +113,11 @@ public class JsonBackendMetadata {
 /**
  * 显式拥有后端资源的 JSON 文档。使用结束后调用 `close`；根视图依赖文档资源，关闭后不再可读。需要在关闭后保留数据时，先调用 `materialize` 取得独立副本。
  *
+ * @warning 文档拥有后端资源，必须由取得它的调用方关闭；
+ * 已取得的视图随文档关闭失效，需要长期保留时先 `materialize`。
+ *
  * @group 10-application 应用 API
+ * @tag native
  */
 public interface BackendJsonDocument <: Resource {
     /**
@@ -112,6 +134,7 @@ public interface BackendJsonDocument <: Resource {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag native
      */
     func metadata(): JsonBackendMetadata
     /**
@@ -131,6 +154,7 @@ public interface BackendJsonDocument <: Resource {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag native
      */
     func isClosed(): Bool
     /**
@@ -148,6 +172,7 @@ public interface BackendJsonDocument <: Resource {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag native
      */
     func close(): Unit
     /**
@@ -166,6 +191,7 @@ public interface BackendJsonDocument <: Resource {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag native
      */
     func root(): JsonValueView
     /**
@@ -188,6 +214,7 @@ public interface BackendJsonDocument <: Resource {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag native
      */
     func materialize(): JsonNode
     /**
@@ -212,6 +239,7 @@ public interface BackendJsonDocument <: Resource {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag native
      */
     func materialize(maxNodes: Int64): JsonNode
 }

@@ -50,8 +50,8 @@ def render_source_guide(document: dict, workspace: pathlib.Path,
     Pages include the short index and deterministic module shards. Each declaration
     remains intact, and no producer-owned projection is modified.
     """
-    if document.get("schemaVersion") != "cjdoc.doc-ir/16":
-        raise ValueError("source guide requires current Doc IR v16")
+    if document.get("schemaVersion") != "cjdoc.doc-ir/18":
+        raise ValueError("source guide requires current Doc IR v18")
     if type(max_page_bytes) is not int or not 1024 <= max_page_bytes <= MAX_GUIDE_PAGE_BYTES:
         raise ValueError("source guide page budget must leave room below cjdoc's 256 KiB limit")
     modules = {}

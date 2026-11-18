@@ -5,6 +5,7 @@ package yjson
  *
  * 不需要 close。root 返回的视图保留底层存储；materialize 生成不共享可变节点的副本。默认复制上限为 100,000 个节点和 256 层。
  * @group 10-application 应用 API
+ * @tag document
  */
 public interface JsonDocument {
     /**
@@ -20,7 +21,11 @@ public interface JsonDocument {
      * ```output
      * 7
      * ```
+     *
+     * @note 根视图自身保留底层存储，无需保持 JsonDocument 变量存活或显式关闭；需要独立的可变树时调用 materialize。
+     *
      * @group 10-application 应用 API
+     * @tag document
      */
     func root(): JsonValueView
     /**
@@ -40,6 +45,7 @@ public interface JsonDocument {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag document
      */
     func materialize(): JsonNode
     /**
@@ -70,6 +76,7 @@ public interface JsonDocument {
      * work_limit_exceeded
      * ```
      * @group 10-application 应用 API
+     * @tag document
      */
     func materialize(maxNodes: Int64): JsonNode
     /**
@@ -86,6 +93,7 @@ public interface JsonDocument {
      * [1]
      * ```
      * @group 10-application 应用 API
+     * @tag document
      */
     func toString(): String
 }

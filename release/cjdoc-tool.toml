@@ -1,31 +1,32 @@
-schema_version = 4
+schema_version = 5
 status = "qualified"
-reason = "Exact source cold-build qualification; public release evidence is recorded separately"
-distribution = "source"
-platform = "linux-x86_64"
+reason = "Official v0.7.8 release asset verified by archive SHA-256, release manifest digests and version output"
+distribution = "release"
+platform = "linux-x64"
 
-version = "0.7.7"
-version_output = "cjdoc 0.7.7"
+version = "0.7.8"
+version_output = "cjdoc 0.7.8"
 version_args = ["--version"]
 
-source_url = "https://github.com/lIlIIlIll/cjdoc/tree/8cc8f71a296b1c6321e575b56fadbd0c379e242a"
-source_archive_url = "https://github.com/lIlIIlIll/cjdoc/archive/8cc8f71a296b1c6321e575b56fadbd0c379e242a.tar.gz"
-source_archive_sha256 = "21a6e03a80ff5fcef259c1a80f55401f81e01c0fe33c9390c9409a0cf1f6cc75"
-source_revision = "8cc8f71a296b1c6321e575b56fadbd0c379e242a"
-source_directory = "cjdoc-8cc8f71a296b1c6321e575b56fadbd0c379e242a"
-binary_path = "target/release/bin/main"
-build_command = ["python3", "scripts/with_stdx.py", "--variant", "static", "--", "bash", "-c", "source scripts/with_sts_cjpm.sh; ulimit -s 131072; cjpm build --jobs 1"]
-compile_options = ["-O2", "--fno-chir-function-inlining"]
-stdx_variant = "static"
-stdx_sha256 = "e62289d5b88af440de04a26a30c79403d024f6accfacfd96607ae409ad9c1df2"
-cjc_sha256 = "023be1bb2ded1078906fc91919b3c1175ad14436ad88d23d505f7b8dcd0d7118"
-cjpm_sha256 = "a565d86540656c62340aacf6ac89c175b50c1f4d9ba4f69cee6a0fdacdee412d"
-build_policy_sha256 = "fa0c1c7de7f12741d97242f7cd443f710a5c610a8e92ae264fb2cb171c884bd9"
-build_wrapper_sha256 = "7cebc7dd0a53238ce71e44fe779bc014b69bbab61882124235ac95d141794146"
+release_tag = "v0.7.8"
+release_asset_url = "https://github.com/lIlIIlIll/cjdoc/releases/download/v0.7.8/cjdoc-0.7.8-linux-x64.tar.gz"
+release_asset_sha256 = "032002656b5ec5ff85873c49b9e2a4656a4664aad562101360f8faa67902b91c"
+source_directory = "cjdoc-0.7.8"
+binary_path = "cjdoc-0.7.8/cjdoc"
+binary_sha256 = "ca90421a3eb07c25c5089f1207c1e17445bde3467e10c76e1e21f6b06efe363c"
+manifest_path = "cjdoc-0.7.8/release-manifest.json"
+source_revision = "5c065affd2c45f61549c06808537731ce46b436b"
+source_tree = "55994754cf3895b04d59889c2dfe2f9d5eb61be9"
+source_url = "https://github.com/lIlIIlIll/cjdoc/tree/5c065affd2c45f61549c06808537731ce46b436b"
+license_spdx = "MIT"
+license_url = "https://github.com/lIlIIlIll/cjdoc/blob/5c065affd2c45f61549c06808537731ce46b436b/LICENSE"
+manual_url = "https://github.com/lIlIIlIll/cjdoc/blob/5c065affd2c45f61549c06808537731ce46b436b/docs/README.md"
+
+# 发行方声明的构建与运行时身份；由 prepare 与包内 release-candidate.json 核对。
+declared_sdk_version = "1.2.0"
+declared_stdx_digest = "e62289d5b88af440de04a26a30c79403d024f6accfacfd96607ae409ad9c1df2"
+declared_sdk_archive_sha256 = "8c5fd944cd9cc51ee63d4a240e3ecc4f540345dae1468e8b47c927ecf2ba998f"
+declared_stdx_archive_sha256 = "c036a192e8fd4206b84ca9a94611820bc66623198975f3dff874f748d65a8b47"
 
 cjc_channel = "sts"
 cjc_version = "1.2.0"
-
-license_spdx = "MIT"
-license_url = "https://github.com/lIlIIlIll/cjdoc/blob/8cc8f71a296b1c6321e575b56fadbd0c379e242a/LICENSE"
-manual_url = "https://github.com/lIlIIlIll/cjdoc/blob/8cc8f71a296b1c6321e575b56fadbd0c379e242a/README.md"

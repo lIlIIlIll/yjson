@@ -85,8 +85,8 @@ def validate(document: dict, contract: dict, execution: dict | None = None, *,
              expected_source_sha256: str | None = None, expected_sdk: dict | None = None,
              expected_contract_sha256: str | None = None,
              require_examples: bool = True, quality: dict | None = None) -> dict:
-    if document.get('schemaVersion') != 'cjdoc.doc-ir/16':
-        raise ValueError('documentation gate requires cjdoc Doc IR v16')
+    if document.get('schemaVersion') != 'cjdoc.doc-ir/18':
+        raise ValueError('documentation gate requires cjdoc Doc IR v18')
     if contract.get('schemaVersion') != 2 or not contract.get('declarations'):
         raise ValueError('required documentation contract must be nonempty schema 2')
     if document.get('unsupportedDeclarations') != []:
@@ -286,6 +286,8 @@ class RenderedGroupPage(HTMLParser):
         self.members: set[tuple[str, str | None]] = set()
         self.badges: list[tuple[str, str]] = []
         self._badge: tuple[str, list[str]] | None = None
+        self._badge_tag: str | None = None
+        self._badge_depth = 0
         self.feed(content)
 
     def handle_starttag(self, tag: str, attributes: list[tuple[str, str | None]]) -> None:
@@ -296,19 +298,26 @@ class RenderedGroupPage(HTMLParser):
             if role is not None:
                 self.groups.append(role)
         role = next((value for value in reversed(self.sections) if value is not None), None)
-        if tag == 'a' and 'declaration-row-link' in (attrs.get('class') or '').split():
+        if tag == 'a' and 'cj-decl-table__link' in (attrs.get('class') or '').split():
             self.rows.append((attrs.get('href') or '', role))
-        if tag == 'details' and 'data-cjdoc-member' in attrs:
+        if 'data-cjdoc-member' in attrs and 'data-member-name' in attrs:
             self.members.add((attrs.get('data-member-name') or '', role))
-        if tag == 'p' and 'data-cjdoc-declaration-group' in attrs:
+        if self._badge is not None and tag == self._badge_tag:
+            self._badge_depth += 1
+        elif tag in ('span', 'p') and 'data-cjdoc-declaration-group' in attrs:
             self._badge = (attrs['data-cjdoc-declaration-group'] or '', [])
+            self._badge_tag = tag
+            self._badge_depth = 1
 
     def handle_endtag(self, tag: str) -> None:
         if tag == 'section' and self.sections:
             self.sections.pop()
-        if tag == 'p' and self._badge is not None:
-            self.badges.append((self._badge[0], ''.join(self._badge[1]).strip()))
-            self._badge = None
+        if tag == self._badge_tag and self._badge is not None:
+            self._badge_depth -= 1
+            if self._badge_depth == 0:
+                self.badges.append((self._badge[0], ''.join(self._badge[1]).strip()))
+                self._badge = None
+                self._badge_tag = None
 
     def handle_data(self, data: str) -> None:
         if self._badge is not None:

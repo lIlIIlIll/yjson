@@ -15,7 +15,7 @@
 | 加速 | Pure/Native 实现选择、ABI、并发、故障和性能验证 | `runtime-freeze` 和发布性能脚本 |
 | Native C | 编译警告、ASan、UBSan、LSan、差分模糊测试、符号隔离 | Native 发布脚本 |
 | 打包 | 仅含源码的暂存目录、九包发布图、隔离的使用方测试、许可证 | 发布脚本 |
-| API 文档 | cjdoc 资格、九包统一站点、Doc IR v16、中文契约与可执行示例 | `api-docs` |
+| API 文档 | cjdoc 发行资产资格、九包统一站点、Doc IR v18、中文契约与可执行示例 | `api-docs` |
 | 覆盖率 | 项目及改动的行和分支覆盖率 | `scripts/coverage.sh` + 改动覆盖率检查器 |
 | 性能 | 固定 CPU 的交替/反转 A/B、校验和、RSS、跨性能配置 | 发布性能脚本 |
 
@@ -29,6 +29,7 @@
 python3 scripts/check_api_inventory.py
 python3 scripts/test_stage_source_tree.py
 python3 scripts/test_release_temp_tree.py
+python3 scripts/test_prepare_cjdoc.py
 python3 scripts/test_check_cjdoc_qualification.py
 python3 scripts/test_generate_api_docs.py
 ```
@@ -42,8 +43,10 @@ python3 scripts/test_generate_api_docs.py
 SDK 精确版本由 `release/cjdoc-tool.toml` 提供，所有 Cangjie 任务使用 `sts` job 的同一解析结果。
 `workflow_dispatch` 只接受与该固定版本一致的输入。单独运行产品 gate 时也校验实际编译器
 和包管理器，拒绝 daily、旧 SDK 或版本不一致的环境。
-cjdoc 从固定源码版本构建，但编译时使用同一个 STS SDK；验证证据
-记录实际 `cjc` 和 `cjpm` 输出，并拒绝与统一版本不一致的编译器。
+cjdoc 使用官方 `v0.7.8` Linux x64 发行资产，不再从工具源码冷构建：安装器核对归档摘要、
+包内 33 个文件的清单、发行方声明的 SDK/stdx 身份和可执行文件摘要，并实测 `--version`。
+本地只保留 `cjc`、`cjpm` 输出为 STS `1.2.0` 的版本一致性检查；发行二进制本身不依赖本地
+编译器摘要。
 
 Linux 测试矩阵和 Windows/macOS Pure 矩阵均显式使用 `-O2`，不自动降级为 `-O1`。
 STS `1.2.0` 的本地 Linux 构建、算法、Native 和格式验证已经执行 `-O2` 检查；这些结果

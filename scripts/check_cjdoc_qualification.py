@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail closed unless the configured cjdoc executable is fully qualified."""
+"""Fail closed unless the configured cjdoc executable is a qualified release asset."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ import json
 import os
 import pathlib
 import re
-import shlex
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -18,23 +16,24 @@ import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "release" / "cjdoc-tool.toml"
+
+RELEASE_QUALIFICATION_SCHEMA = "yjson.cjdoc-release-qualification/1"
+# The official linux-x64 archive ships exactly this many files in its release
+# manifest; the installer checks every one and the receipt records the count.
+RELEASE_MANIFEST_FILE_COUNT = 33
+QUALIFICATION_SCHEMA = 5
+CJDOC_REPOSITORY = "https://github.com/lIlIIlIll/cjdoc"
+CJDOC_PLATFORM = "linux-x64"
+
 SHA256 = re.compile(r"[0-9a-f]{64}")
 REVISION = re.compile(r"[0-9a-f]{40}")
-CJC_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+SEMANTIC_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 CJC_STS = re.compile(
     r"Cangjie Compiler: ([0-9]+\.[0-9]+\.[0-9]+) \(cjnative\)"
 )
 CJPM_VERSION = re.compile(
     r"Cangjie Project Manager: ([0-9]+\.[0-9]+\.[0-9]+)"
 )
-QUALIFICATION_SCHEMA = 4
-BUILD_EVIDENCE_SCHEMA = "yjson.cjdoc-build/2"
-# The pinned source owns the actual compile policy. Invoke its authenticated
-# static-stdx launcher and STS wrapper instead of patching its manifest here.
-SOURCE_BUILD_COMMAND = [
-    "python3", "scripts/with_stdx.py", "--variant", "static", "--",
-    "bash", "-c", "source scripts/with_sts_cjpm.sh; ulimit -s 131072; cjpm build --jobs 1",
-]
 
 
 class CjdocQualificationError(ValueError):
@@ -57,235 +56,249 @@ def _required_string_array(config: dict, name: str) -> list[str]:
     return value
 
 
-def _safe_relative(config: dict, name: str) -> pathlib.PurePosixPath:
-    relative = pathlib.PurePosixPath(_required_string(config, name))
-    if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+def _required_sha256(config: dict, name: str) -> str:
+    digest = _required_string(config, name)
+    if SHA256.fullmatch(digest) is None:
+        raise CjdocQualificationError(f"{name} must be a lowercase SHA-256 digest")
+    return digest
+
+
+def _required_revision(config: dict, name: str) -> str:
+    revision = _required_string(config, name)
+    if REVISION.fullmatch(revision) is None:
+        raise CjdocQualificationError(f"{name} must be a lowercase Git object id")
+    return revision
+
+
+def _pinned_sdk_version(config: dict) -> str:
+    if config.get("cjc_channel") != "sts":
+        raise CjdocQualificationError("qualified cjdoc must use the STS Cangjie channel")
+    version = config.get("cjc_version")
+    if not isinstance(version, str) or SEMANTIC_VERSION.fullmatch(version) is None:
+        raise CjdocQualificationError(
+            "qualified cjdoc is missing a pinned STS compiler version"
+        )
+    return version
+
+
+def _safe_release_path(config: dict, name: str, source_directory: str) -> pathlib.PurePosixPath:
+    raw = _required_string(config, name)
+    relative = pathlib.PurePosixPath(raw)
+    if (
+        raw.endswith("/")
+        or relative.is_absolute()
+        or ".." in relative.parts
+        or "\\" in raw
+        or len(relative.parts) < 2
+        or relative.parts[0] != source_directory
+    ):
         raise CjdocQualificationError(f"{name} must be a safe relative path")
     return relative
 
 
+def _first_line(output: str) -> str:
+    for line in output.splitlines():
+        if line.strip():
+            return line.strip()
+    return ""
+
+
 def validate_toolchain_policy(config: dict, cjc_output: str, cjpm_output: str) -> str:
-    """Validate one exact installed toolchain against the STS policy."""
-    if config.get("cjc_channel") != "sts":
-        raise CjdocQualificationError("qualified cjdoc must use the STS Cangjie channel")
-    expected_cjc_version = config.get("cjc_version")
-    if (
-        not isinstance(expected_cjc_version, str)
-        or CJC_VERSION.fullmatch(expected_cjc_version) is None
-    ):
-        raise CjdocQualificationError(
-            "qualified cjdoc is missing a pinned STS compiler version"
-        )
-    cjc_lines = [line.strip() for line in cjc_output.splitlines() if line.strip()]
-    cjpm_lines = [line.strip() for line in cjpm_output.splitlines() if line.strip()]
-    cjc_match = CJC_STS.fullmatch(cjc_lines[0] if cjc_lines else "")
+    """Validate the installed toolchain versions against the pinned STS version."""
+    expected = _pinned_sdk_version(config)
+    cjc_match = CJC_STS.fullmatch(_first_line(cjc_output))
     if cjc_match is None:
         raise CjdocQualificationError("current cjc is not a complete STS version")
-    if cjc_match.group(1) != expected_cjc_version:
+    if cjc_match.group(1) != expected:
         raise CjdocQualificationError(
             f"current cjc version {cjc_match.group(1)} does not match "
-            f"the pinned STS version {expected_cjc_version}"
+            f"the pinned STS version {expected}"
         )
-    cjpm_match = CJPM_VERSION.fullmatch(cjpm_lines[0] if len(cjpm_lines) == 1 else "")
+    cjpm_match = CJPM_VERSION.fullmatch(_first_line(cjpm_output))
     if cjpm_match is None:
         raise CjdocQualificationError("current cjpm version output is invalid")
-    if cjpm_match.group(1) != expected_cjc_version:
-        raise CjdocQualificationError("current cjpm does not match the pinned STS version")
-    resolved_version = os.environ.get("YJSON_RESOLVED_CANGJIE", "").strip()
-    if resolved_version and resolved_version != expected_cjc_version:
+    if cjpm_match.group(1) != expected:
         raise CjdocQualificationError(
-            f"resolved Cangjie version {resolved_version} does not match "
-            f"the pinned STS version {expected_cjc_version}"
+            "current cjpm does not match the pinned STS version"
         )
     return cjc_match.group(1)
 
 
-def validate_source_config(config: dict) -> None:
-    """Validate the source and build policy before downloading or executing it."""
+def validate_release_config(config: dict) -> None:
+    """Validate the pinned release asset record before trusting or executing it."""
     if config.get("schema_version") != QUALIFICATION_SCHEMA:
         raise CjdocQualificationError("unsupported cjdoc qualification schema_version")
     if config.get("status") != "qualified":
         reason = config.get("reason", "qualification record is not complete")
         raise CjdocQualificationError(f"cjdoc is not qualified: {reason}")
-    if config.get("distribution") != "source":
-        raise CjdocQualificationError("qualified cjdoc distribution must be source")
+    if config.get("distribution") != "release":
+        raise CjdocQualificationError("qualified cjdoc distribution must be release")
 
     platform = _required_string(config, "platform")
-    if platform != "linux-x86_64":
-        raise CjdocQualificationError("canonical cjdoc platform must be linux-x86_64")
-    for field in ("source_url", "source_archive_url", "license_url", "manual_url"):
-        if not _required_string(config, field).startswith("https://"):
-            raise CjdocQualificationError(f"{field} must use https")
-    revision = _required_string(config, "source_revision")
-    if REVISION.fullmatch(revision) is None:
-        raise CjdocQualificationError("source_revision must be a lowercase Git commit")
-    for field in ("source_url", "source_archive_url", "license_url", "manual_url"):
-        if revision not in _required_string(config, field):
-            raise CjdocQualificationError(f"{field} must pin source_revision")
-    if _required_string(config, "source_directory") != f"cjdoc-{revision}":
-        raise CjdocQualificationError("source_directory must identify the pinned archive root")
-    _safe_relative(config, "binary_path")
-    build_command = _required_string_array(config, "build_command")
-    if build_command != SOURCE_BUILD_COMMAND:
-        raise CjdocQualificationError("build_command must use the source STS/static-stdx launcher")
-    options = _required_string_array(config, "compile_options")
-    if any(any(character.isspace() for character in option) for option in options):
-        raise CjdocQualificationError("compile_options must contain individual argument tokens")
-    if config.get("stdx_variant") != "static":
-        raise CjdocQualificationError("qualified cjdoc must use static stdx")
-    for field in ("cjc_sha256", "cjpm_sha256", "stdx_sha256", "build_policy_sha256", "build_wrapper_sha256"):
-        if SHA256.fullmatch(_required_string(config, field)) is None:
-            raise CjdocQualificationError(f"{field} must be a lowercase SHA-256 digest")
-    _required_string(config, "license_spdx")
-    _required_string(config, "version")
+    if platform != CJDOC_PLATFORM:
+        raise CjdocQualificationError(
+            f"canonical cjdoc platform must be {CJDOC_PLATFORM}"
+        )
+
+    version = _required_string(config, "version")
+    if SEMANTIC_VERSION.fullmatch(version) is None:
+        raise CjdocQualificationError("version must be a released semantic version")
+    release_tag = _required_string(config, "release_tag")
+    if release_tag != f"v{version}":
+        raise CjdocQualificationError("release_tag must name the pinned version tag")
+    expected_asset_url = (
+        f"{CJDOC_REPOSITORY}/releases/download/{release_tag}/"
+        f"cjdoc-{version}-{platform}.tar.gz"
+    )
+    if _required_string(config, "release_asset_url") != expected_asset_url:
+        raise CjdocQualificationError(
+            "release_asset_url must be the official pinned release asset"
+        )
+    _required_sha256(config, "release_asset_sha256")
+    _required_sha256(config, "binary_sha256")
+
+    revision = _required_revision(config, "source_revision")
+    _required_revision(config, "source_tree")
+    for field, expected in (
+        ("source_url", f"{CJDOC_REPOSITORY}/tree/{revision}"),
+        ("license_url", f"{CJDOC_REPOSITORY}/blob/{revision}/LICENSE"),
+        ("manual_url", f"{CJDOC_REPOSITORY}/blob/{revision}/docs/README.md"),
+    ):
+        if _required_string(config, field) != expected:
+            raise CjdocQualificationError(
+                f"{field} must pin the qualified source revision"
+            )
+
+    source_directory = _required_string(config, "source_directory")
+    if (
+        source_directory != f"cjdoc-{version}"
+        or "/" in source_directory
+        or "\\" in source_directory
+        or source_directory in {".", ".."}
+    ):
+        raise CjdocQualificationError(
+            "source_directory must identify the release archive root"
+        )
+    _safe_release_path(config, "binary_path", source_directory)
+    _safe_release_path(config, "manifest_path", source_directory)
+
     _required_string(config, "version_output")
     _required_string_array(config, "version_args")
-    expected_archive_sha = _required_string(config, "source_archive_sha256")
-    if SHA256.fullmatch(expected_archive_sha) is None:
+    _required_string(config, "license_spdx")
+
+    declared_sdk_version = _required_string(config, "declared_sdk_version")
+    if declared_sdk_version != _pinned_sdk_version(config):
         raise CjdocQualificationError(
-            "source_archive_sha256 must be a lowercase SHA-256 digest")
-    if config.get("cjc_channel") != "sts":
-        raise CjdocQualificationError("qualified cjdoc must use the STS Cangjie channel")
+            "declared_sdk_version must match the pinned STS compiler version"
+        )
+    _required_sha256(config, "declared_stdx_digest")
+    _required_sha256(config, "declared_sdk_archive_sha256")
+    _required_sha256(config, "declared_stdx_archive_sha256")
 
 
-def installed_toolchain_environment() -> dict[str, str]:
-    """Unwrap an inherited cjdoc launcher using the SDK selected by cjc."""
-    environment = os.environ.copy()
-    wrapper = environment.get("CJDOC_STS_WRAPPER_CJPM")
-    located = shutil.which("cjpm") if wrapper else None
-    if not located or pathlib.Path(located).resolve() != pathlib.Path(wrapper).resolve():
-        return environment
-    compiler = shutil.which("cjc")
-    if compiler is None:
-        raise CjdocQualificationError("cannot locate current cjc")
-    compiler_path = pathlib.Path(compiler).resolve()
-    sdk_root = compiler_path.parent.parent
-    manager = next((path for path in (sdk_root / "tools/bin/cjpm", sdk_root / "bin/cjpm")
-                    if path.is_file() and os.access(path, os.X_OK)), None)
-    if manager is None:
-        raise CjdocQualificationError("selected cjc SDK has no executable cjpm")
-    wrapper_directory = pathlib.Path(located).resolve().parent
-    remaining = [entry for entry in environment.get("PATH", "").split(os.pathsep)
-                 if pathlib.Path(entry or ".").resolve() != wrapper_directory]
-    environment["PATH"] = os.pathsep.join([str(compiler_path.parent), str(manager.parent), *remaining])
-    return environment
+def toolchain_versions(config: dict) -> dict[str, str]:
+    """Report the first version line of the cjc and cjpm found on the current PATH."""
+    versions: dict[str, str] = {}
+    for command, arguments in (("cjc", ("-v",)), ("cjpm", ("--version",))):
+        try:
+            result = subprocess.run(
+                [command, *arguments],
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=30,
+                check=False,
+            )
+        except OSError as error:
+            raise CjdocQualificationError(
+                f"cannot query the current {command}"
+            ) from error
+        if result.returncode != 0:
+            raise CjdocQualificationError(f"cannot query the current {command}")
+        versions[command] = _first_line(result.stdout)
+    validate_toolchain_policy(config, versions["cjc"], versions["cjpm"])
+    return versions
 
 
-def toolchain_binary_sha256(*, environment: dict[str, str] | None = None) -> dict[str, str]:
-    """Hash the actual executables on PATH; equal version strings are insufficient."""
-    result = {}
-    for command in ("cjc", "cjpm"):
-        executable = shutil.which(command, path=None if environment is None else environment.get("PATH"))
-        if executable is None:
-            raise CjdocQualificationError(f"cannot locate current {command}")
-        result[command] = hashlib.sha256(pathlib.Path(executable).read_bytes()).hexdigest()
-    return result
-
-
-def validate_product_invocation(record: object, config: dict, binary: pathlib.Path) -> None:
-    """Accept only the successful root product build recorded by the source wrapper."""
-    if not isinstance(record, dict) or (
-        record.get("schemaVersion") != "cjdoc.sts-invocation/1"
-        or record.get("package") != "cjdoc"
-        or record.get("phase") != "product-build"
-        or record.get("argv") != ["build", "--jobs", "1"]
-        or record.get("exitCode") != 0
-        or not isinstance(record.get("reason"), str)
-        or not record["reason"]
-    ):
-        raise CjdocQualificationError("cjdoc product build invocation is missing or invalid")
-    try:
-        actual_options = shlex.split(record.get("option", ""))
-    except (TypeError, ValueError) as error:
-        raise CjdocQualificationError("cjdoc product compile options are invalid") from error
-    if actual_options != config["compile_options"]:
-        raise CjdocQualificationError("cjdoc product compileOptions mismatch")
-    for field, expected in (("policySha256", config["build_policy_sha256"]),
-                            ("wrapperSha256", config["build_wrapper_sha256"])):
-        if record.get(field) != expected:
-            raise CjdocQualificationError(f"cjdoc product {field} mismatch")
-    expected_binary = {
-        "sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
-        "size": binary.stat().st_size,
-    }
-    if record.get("binary") != expected_binary:
-        raise CjdocQualificationError("cjdoc product build binary mismatch")
-
-
-def validate_qualification(
-    config_path: pathlib.Path = DEFAULT_CONFIG,
+def qualification_record(
+    config: dict,
     *,
-    root: pathlib.Path = ROOT,
-    binary_override: pathlib.Path | None = None,
-) -> tuple[pathlib.Path, str]:
-    config_bytes = config_path.read_bytes()
-    config = tomllib.loads(config_bytes.decode("utf-8"))
-    validate_source_config(config)
-    revision = config["source_revision"]
-    expected_archive_sha = config["source_archive_sha256"]
-    expected_version = config["version_output"]
-    if binary_override is None:
-        environment_binary = os.environ.get("YJSON_CJDOC_BINARY", "").strip()
-        if not environment_binary:
-            raise CjdocQualificationError(
-                "source-qualified cjdoc requires --binary or YJSON_CJDOC_BINARY")
-        binary = pathlib.Path(environment_binary).resolve()
-    else:
-        binary = binary_override.resolve()
-    if binary.is_symlink() or not binary.is_file():
-        raise CjdocQualificationError(f"qualified cjdoc binary is missing: {binary}")
-    if not os.access(binary, os.X_OK):
-        raise CjdocQualificationError(f"qualified cjdoc binary is not executable: {binary}")
-    actual_sha = hashlib.sha256(binary.read_bytes()).hexdigest()
-    evidence_path = binary.parent / "qualification.json"
-    if evidence_path.is_symlink() or not evidence_path.is_file():
+    version_output: str,
+    manifest_files_verified: int,
+    versions: dict[str, str],
+) -> dict:
+    """Build the deterministic release qualification record shared with the installer."""
+    validate_release_config(config)
+    if (
+        not isinstance(version_output, str)
+        or not version_output.strip()
+        or "\x00" in version_output
+    ):
         raise CjdocQualificationError(
-            f"cjdoc build evidence is missing: {evidence_path}")
-    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
-    expected_config_sha = hashlib.sha256(config_bytes).hexdigest()
-    expected_evidence = {
-        "schemaVersion": BUILD_EVIDENCE_SCHEMA,
-        "configSha256": expected_config_sha,
-        "sourceRevision": revision,
-        "sourceArchiveSha256": expected_archive_sha,
-        "binarySha256": actual_sha,
-        "buildCommand": config["build_command"],
-        "compileOptions": config["compile_options"],
-        "toolchainBinarySha256": {
-            "cjc": config["cjc_sha256"], "cjpm": config["cjpm_sha256"],
+            "versionOutput must record the observed cjdoc version output"
+        )
+    if (
+        type(manifest_files_verified) is not int
+        or manifest_files_verified != RELEASE_MANIFEST_FILE_COUNT
+    ):
+        raise CjdocQualificationError(
+            "manifestFilesVerified must record the complete release manifest file count"
+        )
+    if not isinstance(versions, dict) or set(versions) != {"cjc", "cjpm"}:
+        raise CjdocQualificationError(
+            "toolchainVersions must record the cjc and cjpm version lines"
+        )
+    reported: dict[str, str] = {}
+    for command in ("cjc", "cjpm"):
+        line = versions[command]
+        if (
+            not isinstance(line, str)
+            or not line.strip()
+            or "\n" in line.strip()
+            or "\x00" in line
+        ):
+            raise CjdocQualificationError(
+                f"toolchainVersions must record the first {command} version line"
+            )
+        reported[command] = line.strip()
+    validate_toolchain_policy(config, reported["cjc"], reported["cjpm"])
+    return {
+        "schemaVersion": RELEASE_QUALIFICATION_SCHEMA,
+        "version": config["version"],
+        "releaseTag": config["release_tag"],
+        "assetSha256": config["release_asset_sha256"],
+        "binarySha256": config["binary_sha256"],
+        "sourceRevision": config["source_revision"],
+        "sourceTree": config["source_tree"],
+        "versionOutput": version_output.strip(),
+        "runtimeDeclared": {
+            "sdkVersion": config["declared_sdk_version"],
+            "stdxDigest": config["declared_stdx_digest"],
+            "sdkArchiveSha256": config["declared_sdk_archive_sha256"],
+            "stdxArchiveSha256": config["declared_stdx_archive_sha256"],
         },
-        "stdxVariant": config["stdx_variant"],
-        "stdxSha256": config["stdx_sha256"],
-        "buildPolicySha256": config["build_policy_sha256"],
-        "buildWrapperSha256": config["build_wrapper_sha256"],
+        "manifestFilesVerified": manifest_files_verified,
+        "toolchainVersions": reported,
     }
-    for name, expected in expected_evidence.items():
-        if evidence.get(name) != expected:
-            raise CjdocQualificationError(
-                f"cjdoc build evidence {name} mismatch")
-    validate_product_invocation(evidence.get("productInvocation"), config, binary)
-    evidence_cjc = str(evidence.get("cjcVersion", ""))
-    evidence_cjpm = str(evidence.get("cjpmVersion", ""))
-    validate_toolchain_policy(config, evidence_cjc, evidence_cjpm)
 
-    environment = installed_toolchain_environment()
-    current_cjc = subprocess.run(
-        ["cjc", "-v"], text=True, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, timeout=30, check=False, env=environment)
-    current_cjpm = subprocess.run(
-        ["cjpm", "--version"], text=True, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, timeout=30, check=False, env=environment)
-    if current_cjc.returncode != 0 or current_cjpm.returncode != 0:
-        raise CjdocQualificationError("cannot query the current Cangjie toolchain")
-    validate_toolchain_policy(config, current_cjc.stdout.strip(), current_cjpm.stdout.strip())
-    if evidence.get("cjcVersion") != current_cjc.stdout.strip():
-        raise CjdocQualificationError("cjdoc was built with a different cjc")
-    if evidence.get("cjpmVersion") != current_cjpm.stdout.strip():
+
+def _validate_record(evidence: object, expected: dict) -> None:
+    if not isinstance(evidence, dict):
         raise CjdocQualificationError(
-            "cjdoc was built with a different cjpm")
-    if toolchain_binary_sha256(environment=environment) != expected_evidence["toolchainBinarySha256"]:
-        raise CjdocQualificationError("current Cangjie toolchain binary SHA-256 mismatch")
+            "cjdoc release qualification record must be an object"
+        )
+    if sorted(evidence) != sorted(expected):
+        raise CjdocQualificationError(
+            "cjdoc release qualification record fields mismatch"
+        )
+    for name, value in expected.items():
+        if evidence[name] != value:
+            raise CjdocQualificationError(
+                f"cjdoc release qualification record {name} mismatch"
+            )
 
+
+def _observed_version_output(binary: pathlib.Path, config: dict) -> str:
     version_args = _required_string_array(config, "version_args")
     result = subprocess.run(
         [str(binary), *version_args],
@@ -298,10 +311,76 @@ def validate_qualification(
     output = result.stdout.strip()
     if result.returncode != 0:
         raise CjdocQualificationError(
-            f"cjdoc version command failed with exit {result.returncode}: {output}")
+            f"cjdoc version command failed with exit {result.returncode}: {output}"
+        )
+    expected_version = config["version_output"]
     if expected_version not in output:
         raise CjdocQualificationError(
-            f"cjdoc version mismatch: expected output containing {expected_version!r}")
+            f"cjdoc version mismatch: expected output containing {expected_version!r}"
+        )
+    return output
+
+
+def validate_qualification(
+    config_path: pathlib.Path = DEFAULT_CONFIG,
+    *,
+    root: pathlib.Path = ROOT,
+    binary_override: pathlib.Path | None = None,
+) -> tuple[pathlib.Path, str]:
+    config_path = pathlib.Path(config_path)
+    if not config_path.is_absolute():
+        config_path = pathlib.Path(root) / config_path
+    config = tomllib.loads(config_path.read_bytes().decode("utf-8"))
+    validate_release_config(config)
+
+    if binary_override is None:
+        environment_binary = os.environ.get("YJSON_CJDOC_BINARY", "").strip()
+        if not environment_binary:
+            raise CjdocQualificationError(
+                "release-qualified cjdoc requires --binary or YJSON_CJDOC_BINARY"
+            )
+        candidate = pathlib.Path(environment_binary)
+    else:
+        candidate = pathlib.Path(binary_override)
+    if candidate.is_symlink():
+        raise CjdocQualificationError(
+            f"qualified cjdoc binary must not be a symbolic link: {candidate}"
+        )
+    binary = candidate.resolve()
+    if not binary.is_file():
+        raise CjdocQualificationError(f"qualified cjdoc binary is missing: {binary}")
+    if not os.access(binary, os.X_OK):
+        raise CjdocQualificationError(
+            f"qualified cjdoc binary is not executable: {binary}"
+        )
+    actual_sha = hashlib.sha256(binary.read_bytes()).hexdigest()
+    if actual_sha != config["binary_sha256"]:
+        raise CjdocQualificationError(
+            f"cjdoc binary sha256 mismatch: expected {config['binary_sha256']}, "
+            f"got {actual_sha}"
+        )
+
+    evidence_path = binary.parent / "qualification.json"
+    if evidence_path.is_symlink() or not evidence_path.is_file():
+        raise CjdocQualificationError(
+            f"cjdoc release qualification record is missing: {evidence_path}"
+        )
+    try:
+        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeDecodeError) as error:
+        raise CjdocQualificationError(
+            f"cjdoc release qualification record is not valid JSON: {evidence_path}"
+        ) from error
+
+    version_output = _observed_version_output(binary, config)
+    versions = toolchain_versions(config)
+    expected = qualification_record(
+        config,
+        version_output=version_output,
+        manifest_files_verified=RELEASE_MANIFEST_FILE_COUNT,
+        versions=versions,
+    )
+    _validate_record(evidence, expected)
     return binary, actual_sha
 
 
