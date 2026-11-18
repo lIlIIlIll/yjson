@@ -23,6 +23,15 @@ docs/codec-generation.md
 docs/configuration-and-errors.md
 docs/custom-codecs.md
 docs/library-comparison.md
+docs/package-overviews/yjson.md
+docs/package-overviews/yjson_algorithms.md
+docs/package-overviews/yjson_backends.md
+docs/package-overviews/yjson_macros.md
+docs/package-overviews/yjson_native.md
+docs/package-overviews/yjson_native_accel.md
+docs/package-overviews/yjson_native_primitives.md
+docs/package-overviews/yjson_schema_formats.md
+docs/package-overviews/yjson_yyjson.md
 docs/maintainers/api-documentation.md
 docs/maintainers/native-internals.md
 docs/maintainers/repository-layout.md

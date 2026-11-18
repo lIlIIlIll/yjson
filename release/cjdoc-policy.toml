@@ -1,5 +1,5 @@
 schema_version = 2
-doc_ir_schema = "cjdoc.doc-ir/16"
+doc_ir_schema = "cjdoc.doc-ir/18"
 audience = "external"
 allowed_unsupported = []
 public_macros = ["Json", "JsonCodec", "JsonSubtype", "JsonUsing"]

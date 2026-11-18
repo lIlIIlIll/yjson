@@ -30,7 +30,7 @@ def fixture():
               'parameters': [{'name': 'text', 'documentation': None}], 'returnType': {'spelling': 'String'},
               'documentation': {'summary': '读取文本。', 'tags': [{'name': 'param', 'subject': 'text', 'description': '输入 JSON。'},
                   {'name': 'return', 'description': '读取结果。'}, example]}}
-    document = {'schemaVersion': 'cjdoc.doc-ir/16', 'packages': [{'name': 'yjson', 'moduleId': 'root'}],
+    document = {'schemaVersion': 'cjdoc.doc-ir/18', 'packages': [{'name': 'yjson', 'moduleId': 'root'}],
                 'declarations': [owner, member], 'unsupportedDeclarations': []}
     contract = {'schemaVersion': 2, 'cjcVersion': '1.2.0', 'packages': ['yjson'],
                 'requiredOwners': {'Example': {'read': 1}}, 'declarations': {
@@ -284,16 +284,16 @@ class RenderedGroupContractTest(unittest.TestCase):
             markdown = f'agent/{identity}.md'
             entries.append({'id': identity, 'href': route})
             representations.append({'kind': 'symbol', 'id': identity, 'html': route, 'markdown': markdown})
-            badge = f'<p data-cjdoc-declaration-group="{group["subject"]}">{group["description"]}</p>'
+            badge = f'<span class="cj-badge cj-badge--group" data-cjdoc-declaration-group="{group["subject"]}">{group["description"]}</span>'
             self.write(route, badge)
             self.write(markdown, f'接口分组： `{group["subject"]}` · {group["description"]}')
         self.write('symbols/owner.html', self.read('symbols/owner.html') +
-                   '<section data-cjdoc-declaration-group="10-application"><details data-cjdoc-member data-member-name="read"></details></section>' +
-                   '<section data-cjdoc-declaration-group="20-generated-spi"><details data-cjdoc-member data-member-name="support"></details></section>')
+                   '<section data-cjdoc-declaration-group="10-application"><tr class="cj-decl-table__row" data-cjdoc-member data-member-name="read"></tr></section>' +
+                   '<section data-cjdoc-declaration-group="20-generated-spi"><tr class="cj-decl-table__row" data-cjdoc-member data-member-name="support"></tr></section>')
         self.write('packages/root.html', '<section data-cjdoc-declaration-group="10-application">' +
-                   '<a class="declaration-row-link" href="../symbols/owner.html">Example</a></section>')
-        representations.append({'kind': 'package', 'id': 'package', 'html': 'packages/root.html', 'json': 'agent/package.json'})
-        self.write('agent/package.json', json.dumps({'package': {'moduleId': 'root', 'name': 'yjson'}}))
+                   '<table><tr><td><a class="cj-decl-table__link" href="../symbols/owner.html">Example</a></td></tr></table></section>')
+        representations.append({'kind': 'package', 'id': 'package', 'html': 'packages/root.html', 'json': 'agent/packages/package-yjson.json'})
+        self.write('agent/packages/package-yjson.json', json.dumps({'package': {'moduleId': 'root', 'name': 'yjson'}}))
         self.write('agent/manifest.json', json.dumps({'representations': representations}))
         self.write('symbol-index.json', json.dumps({'entries': entries}))
 
@@ -378,22 +378,22 @@ class ExportArchiveBoundaryTest(unittest.TestCase):
         (site / 'html/index.html').write_text(
             '<main><h1>yjson</h1><article><p>yjson 是仓颉 JSON 库。</p></article></main>', encoding='utf-8')
         # The final entry point also checks actual rendered grouping artifacts.
-        for directory in ('symbols', 'packages', 'agent'):
+        for directory in ('symbols', 'packages', 'agent', 'agent/packages'):
             (site / 'html' / directory).mkdir()
-        badge = '<p data-cjdoc-declaration-group="10-application">应用 API</p>'
+        badge = '<span class="cj-badge cj-badge--group" data-cjdoc-declaration-group="10-application">应用 API</span>'
         for identity in ('owner', 'method'):
             (site / 'html/symbols' / (identity + '.html')).write_text(badge)
             (site / 'html/agent' / (identity + '.md')).write_text('接口分组： `10-application` · 应用 API')
         (site / 'html/packages/root.html').write_text(
             '<section data-cjdoc-declaration-group="10-application">'
-            '<a class="declaration-row-link" href="../symbols/owner.html">Example</a></section>')
+            '<table><tr><td><a class="cj-decl-table__link" href="../symbols/owner.html">Example</a></td></tr></table></section>')
         (site / 'html/symbol-index.json').write_text(json.dumps({'entries': [
             {'id': 'owner', 'href': 'symbols/owner.html'}, {'id': 'method', 'href': 'symbols/method.html'}]}))
-        (site / 'html/agent/package.json').write_text(json.dumps({'package': {'moduleId': 'root', 'name': 'yjson'}}))
+        (site / 'html/agent/packages/package-yjson.json').write_text(json.dumps({'package': {'moduleId': 'root', 'name': 'yjson'}}))
         (site / 'html/agent/manifest.json').write_text(json.dumps({'representations': [
             {'kind': 'symbol', 'id': 'owner', 'html': 'symbols/owner.html', 'markdown': 'agent/owner.md'},
             {'kind': 'symbol', 'id': 'method', 'html': 'symbols/method.html', 'markdown': 'agent/method.md'},
-            {'kind': 'package', 'id': 'package', 'html': 'packages/root.html', 'json': 'agent/package.json'}]}))
+            {'kind': 'package', 'id': 'package', 'html': 'packages/root.html', 'json': 'agent/packages/package-yjson.json'}]}))
         (site / record['source']).write_bytes(consumer_source(profile, prelude, example['code'], 'YJSON_DOC_' + identifier[:24]).encode())
         # Independent literal oracle: compare the delivered bytes, not a second renderer.
         (site / record['manifest']).write_text('[package]\nname = "yjson_doc_example"\nversion = "0.0.0"\ncjc-version = "1.2.0"\n'
@@ -564,7 +564,7 @@ class ReaderEvidenceTest(unittest.TestCase):
         requests += [{'operation': 'get_symbol', 'pageId': page['id'], 'sections': ['description'], 'maxBytes': 2097152} for page in pages]
         def response(request):
             page = next((page for page in pages if page['id'] == request.get('pageId')), None)
-            return {'schemaVersion': 'cjdoc.query-result/1', 'status': 'ok', 'error': None,
+            return {'schemaVersion': 'cjdoc.query-result/4', 'status': 'ok', 'error': None,
                     'operation': request['operation'], 'scope': {'requested': request, 'snapshots': [{
                         'snapshotId': snapshot, 'sourceSnapshotId': snapshot, 'sourceKind': 'machine-manifest'}]},
                     'result': {'items': [{'identity': {'pageId': page['id']}, 'sections': [{

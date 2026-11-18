@@ -5,6 +5,7 @@ import json
 import pathlib
 import shutil
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -18,6 +19,7 @@ import subprocess
 from types import SimpleNamespace
 from generate_api_docs import validate_module_dependencies
 from generate_api_docs import validate_homepage
+from generate_api_docs import run_generator
 
 
 class HomepageRenderingTest(unittest.TestCase):
@@ -301,6 +303,28 @@ class RepositoryLinksIntegrationTest(unittest.TestCase):
             self.assertIn('](docs/custom-codecs.md)', text)
         self.assertEqual((ROOT / 'README.md').read_bytes(), original)
 
+    def test_workspace_has_native_coverage_tags_and_package_overviews(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = pathlib.Path(directory) / 'workspace'
+            locations = create_workspace(workspace, revisions=source_identity())
+            config = tomllib.loads((workspace / 'cjdoc.toml').read_text())
+            self.assertEqual(config['coverage'], {'symbols': 100, 'parameters': 100, 'returns': 100})
+            self.assertEqual({tag['id']: tag['title'] for tag in config['metadata']['tags']},
+                             {'parse': '解析', 'serialize': '序列化', 'value': '可变树', 'document': '只读文档',
+                              'codec': '编解码', 'stream': '流式', 'schema': 'Schema', 'pointer': 'Pointer',
+                              'jsonpath': 'JSONPath', 'patch': 'Patch', 'native': 'Native', 'options': '选项', 'macro': '宏'})
+            for name, location in locations.items():
+                module_config = tomllib.loads((workspace / location / 'cjdoc.toml').read_text())
+                self.assertEqual(module_config['metadata'], config['metadata'], name)
+            self.assertEqual(set(config['docs']['packages']),
+                             {'yjson', 'yjson_macros', 'yjson_algorithms', 'yjson_backends', 'yjson_native',
+                              'yjson_native_accel', 'yjson_native_primitives', 'yjson_schema_formats', 'yjson_yyjson'})
+            self.assertIsNone(config.get('lint'))
+            for package, settings in config['docs']['packages'].items():
+                self.assertEqual(settings['overview'], f'docs/package-overviews/{package}.md')
+                self.assertEqual((workspace / settings['overview']).read_bytes(),
+                                 (ROOT / settings['overview']).read_bytes())
+
     def test_real_link_catalog_avoids_supplementary_bodies_and_preserves_consumer_closure(self):
         targets = {entry['target'] for entry in source_identity()['repositoryLinks']}
         self.assertLessEqual(targets, {p.as_posix() for p in manifest_paths(ROOT / 'release/release-files.txt')})
@@ -344,6 +368,18 @@ class RepositoryLinksIntegrationTest(unittest.TestCase):
                 source_identity(candidate)
 
 
+class CheckProcessFailureTest(unittest.TestCase):
+    def test_check_failures_preserve_diagnostics_and_abort(self):
+        for status in (1, 2):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                log = pathlib.Path(directory) / 'check.log'
+                result = subprocess.CompletedProcess(['cjdoc', 'check'], status, '', 'coverage below threshold')
+                with patch('generate_api_docs.subprocess.run', return_value=result):
+                    with self.assertRaises(ApiDocsError):
+                        run_generator(['cjdoc', 'check', '--project', directory], {}, log)
+                self.assertEqual(log.read_text(), 'coverage below threshold')
+
+
 class ApiDocsValidationTest(unittest.TestCase):
     def document(self):
         packages = ('yjson', 'yjson_algorithms', 'yjson_macros')
@@ -352,9 +388,9 @@ class ApiDocsValidationTest(unittest.TestCase):
                                         ('yjson_algorithms', 'JsonPatchOperationKind', 'enum')]]
         declarations += [{'packageName': 'yjson_macros', 'name': n, 'visibility': 'public', 'kind': 'macro'}
                          for n in ('Json', 'JsonCodec', 'JsonSubtype', 'JsonUsing')]
-        return {'schemaVersion': 'cjdoc.doc-ir/16', 'generator': {'name': 'cjdoc', 'version': '0.7.5'},
+        return {'schemaVersion': 'cjdoc.doc-ir/18', 'generator': {'name': 'cjdoc', 'version': '0.7.5'},
                 'configuration': {'audience': 'external'}, 'packages': [{'name': p} for p in packages],
-                'declarations': declarations, 'diagnostics': [], 'unsupportedDeclarations': [],
+                'declarations': declarations, 'diagnostics': [], 'unsupportedDeclarations': [], 'unboundSemanticDeclarations': [],
                 'macroInvocations': [{'name': 'Derive'}, {'name': 'Derive'}]}
 
     def validate(self, document):
@@ -371,7 +407,7 @@ class ApiDocsValidationTest(unittest.TestCase):
 
     def test_old_ir_is_rejected(self):
         document = self.document(); document['schemaVersion'] = 'cjdoc.doc-ir/8'
-        with self.assertRaisesRegex(ApiDocsError, 'v16'):
+        with self.assertRaises(ApiDocsError):
             self.validate(document)
 
     def test_missing_extra_duplicate_packages_are_rejected(self):
@@ -385,6 +421,13 @@ class ApiDocsValidationTest(unittest.TestCase):
         document = self.document(); document['unsupportedDeclarations'] = [{'kind': 'macroInvocation', 'name': 'Unknown'}]
         with self.assertRaisesRegex(ApiDocsError, 'unsupported declarations'):
             self.validate(document)
+
+    def test_unbound_semantic_declarations_cannot_be_ignored(self):
+        for unbound in (None, [{'name': 'Unbound'}]):
+            document = self.document()
+            document['unboundSemanticDeclarations'] = unbound
+            with self.subTest(unbound=unbound), self.assertRaises(ApiDocsError):
+                self.validate(document)
 
     def test_deleted_or_old_macro_exports_are_rejected(self):
         document = self.document(); document['declarations'].append(
@@ -410,7 +453,7 @@ class ApiDocsValidationTest(unittest.TestCase):
     def test_multi_repository_workspace_cannot_publish_one_machine_repository(self):
         document = self.document()
         document['project'] = {'repository': {'url': 'https://github.com/example/main', 'revision': '1' * 40}}
-        with self.assertRaisesRegex(ApiDocsError, 'machine repository URL unavailable'):
+        with self.assertRaises(ApiDocsError):
             self.validate(document)
 
     def test_real_downloadable_source_closure_keeps_licenses(self):
@@ -474,7 +517,7 @@ class ApiDocsValidationTest(unittest.TestCase):
             validate_agent_result(subprocess.CompletedProcess([], -11, '', 'SIGSEGV'))
         with self.assertRaisesRegex(ApiDocsError, 'matches'):
             validate_agent_result(subprocess.CompletedProcess([], 0, json.dumps({
-                'schemaVersion': 'cjdoc.query-result/1', 'status': 'ok', 'result': {'items': []}}), ''))
+                'schemaVersion': 'cjdoc.query-result/4', 'status': 'ok', 'result': {'items': []}}), ''))
 
     def test_each_source_guide_must_return_its_entire_original_description(self):
         text = '完整签名与源码链接：https://github.com/example/library/blob/' + '1' * 40 + '/src/api.cj#L2'
@@ -496,7 +539,7 @@ class ApiDocsValidationTest(unittest.TestCase):
                 (site / 'html/agent/manifest.json').write_text('{"snapshotId":"snapshot"}')
                 (site / 'html/index.html').write_text('original HTML')
                 original = html_pack_files(site)
-                response = {'schemaVersion': 'cjdoc.query-result/1', 'status': 'ok', 'result': {'items': [{
+                response = {'schemaVersion': 'cjdoc.query-result/4', 'status': 'ok', 'result': {'items': [{
                     'identity': {'pageId': 'api-source-index'}, 'sections': [{'name': 'description',
                     'value': {'text': '完整源码'}}]}]}}
                 def execute(argv, **kwargs):

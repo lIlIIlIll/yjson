@@ -8,9 +8,30 @@
 
 产品 CI 迁移到 [nightly `1.3.0-alpha.20261129001031`](https://gitcode.com/Cangjie/nightly_build/releases/tag/1.3.0-alpha.20261129001031)；
 [统一配置](../cjdoc-tool.toml)固定 Linux x64、Windows x64、macOS arm64 对应的 SDK 和 stdx 摘要。
-本变更不替换 STS `1.2.0` 的发布、cjdoc 构建和性能证据；nightly 的托管结果按对应提交记录。
+本变更不替换 STS `1.2.0` 的发布、cjdoc 资格和性能证据；nightly 的托管结果按对应提交记录。
 
-## 工具链与已验收源码快照
+## 当前文档工具：cjdoc 0.7.8 发行资产
+
+| 输入 | 固定身份 |
+| --- | --- |
+| 文档工具 | 官方 [cjdoc `v0.7.8` Linux x64 发行资产](https://github.com/lIlIIlIll/cjdoc/releases/download/v0.7.8/cjdoc-0.7.8-linux-x64.tar.gz)，不再本地构建 cjdoc 源码 |
+| 上游源码 | commit `5c065affd2c45f61549c06808537731ce46b436b`，tree `55994754cf3895b04d59889c2dfe2f9d5eb61be9` |
+| 发行资产 SHA-256 | `032002656b5ec5ff85873c49b9e2a4656a4664aad562101360f8faa67902b91c` |
+| 可执行文件 SHA-256 | `ca90421a3eb07c25c5089f1207c1e17445bde3467e10c76e1e21f6b06efe363c`，实际输出 `cjdoc 0.7.8` |
+| 包内身份核验 | `cjdoc.release-package/4` 的 33 个文件逐一核对大小与摘要；`release-candidate.json` 的 SDK、stdx 和二进制身份与配置一致 |
+| 运行时声明 | SDK `1.2.0`，stdx digest `e62289d5b88af440de04a26a30c79403d024f6accfacfd96607ae409ad9c1df2` |
+| 文档协议 | Doc IR v18、query-result/4、declaration/3、page/2、search-index/11 |
+| 独立宏仓提交 | 本地 `e9d48318779823290e38811267ab72995ac5bd3c`，在与 `2bfd34c` 相同的源码树上仅增加四个 `@tag macro` 和 README 说明；未 push、未合并 |
+| 本地最终文档输入 | 154 个文件，SHA-256 `6a05a69e3312864b57ebe5d4ba39ef6a57c0a26a5fcb4fec7478263c907bda58` |
+| 本地完整验收 | 九包 1052 条声明；333/333 个真实消费方示例，0 失败；symbols 1052/1052、parameters 1080/1080、returns 651/651 |
+| 最终 Doc IR 文件 SHA-256 | `873b326506d65460a9795815e4010935c14ad28400ddb90c0175070fba70c17c` |
+| 本地完整离线包 | 17901135 字节，5412 个文件，SHA-256 `ffaa5196de9efca55657a65140d07baa43c47ad16fcb7ffdcd37f9ffba1cf62f`；配套校验文件一致 |
+
+工具配置见 [`release/cjdoc-tool.toml`](../cjdoc-tool.toml)。本机资格验证及篡改收据拒绝检查已通过；
+九包完整生成、全量示例与最终门禁结果统一追加到[实施记录](../../docs/implementation/cjdoc-020.md)。
+本轮不把旧 Pages、平台示例或性能结果转记为新候选通过。宏提交合并前，不能把其源码链接称为已公开可访问。
+
+## 历史工具链与已验收源码快照（cjdoc 0.7.7）
 
 本节记录 `e0db001` 的已验收部署快照，原件保留在对应工作流 artifact。
 Pages 与 ZIP 链接随 main 更新；本表摘要只适用于该快照，新下载件以其公开 sidecar 为准。
@@ -19,7 +40,7 @@ Pages 与 ZIP 链接随 main 更新；本表摘要只适用于该快照，新下
 | --- | --- |
 | 九包候选版本与 SDK | `0.2.0`；Cangjie STS `1.2.0` 与匹配 stdx `1.2.0.1` |
 | 独立宏仓提交 | `d819745310f8cc6aa416e1298f706ea5138b7d16`；[PR #10](https://github.com/lIlIIlIll/yjson_macros/pull/10) 已合并，仅新增四条分类注释 |
-| 文档工具 | 已发布的 [cjdoc `0.7.7`](https://github.com/lIlIIlIll/cjdoc/releases/tag/v0.7.7)，[工具配置](../cjdoc-tool.toml)绑定精确源码与两次独立冷构建 |
+| 文档工具 | 已发布的 [cjdoc `0.7.7`](https://github.com/lIlIIlIll/cjdoc/releases/tag/v0.7.7)，当时的工具配置绑定精确源码与两次独立冷构建 |
 | cjdoc 已合并源码 | `8cc8f71a296b1c6321e575b56fadbd0c379e242a`，tree `8bc115f09ed8823cdbe8dd66fdd940bf29b35af8`；[PR #168](https://github.com/lIlIIlIll/cjdoc/pull/168) 已合并 |
 | cjdoc tag ref | `v0.7.7` 为轻量标签，直接指向上述 commit；没有独立 tag object |
 | cjdoc main CI | [40994003657 / attempt 3](https://github.com/lIlIIlIll/cjdoc/actions/runs/40994003657/attempts/3)，三平台与 Doc IR 身份门禁通过 |
@@ -41,7 +62,7 @@ Pages 与 ZIP 链接随 main 更新；本表摘要只适用于该快照，新下
 摘要不变。两个独立空缓存构建的二进制 SHA-256 分别为
 `a3e7875eba73cc02e65b3b3df00d968e6a4ae48e29a2b14758ccb12c74789808` 和
 `482a128e9e70de09b69cc5424948a8eb80bd69a97c8f33ef3d6e7a574468e8c7`。
-两份真实构建收据均与当前配置一致，不宣称二进制可重现。
+两份真实构建收据均与当时的配置一致，不宣称二进制可重现。
 
 公开 Release 的 12 项资产已全部下载；GitHub 摘要、六份校验文件、三份包的精确源码
 payload、固定 SDK 及嵌入候选收据均独立检查通过。三个收据都绑定 Release attempt 2，
@@ -67,7 +88,7 @@ harness。正式 Doc IR 仅将本地输入的精确源码链接由 2945d3b 更�
 提交身份后完整 JSON 相等。因此真实断网 query、MCP 和 333 示例重建证据按不变输入
 复用，不将本轮下载及收据检查写成重新执行。完整验收和限制见实施记录的最终交付节。
 
-## 当前性能输入
+## 历史性能输入（不证明本轮文档候选）
 
 | 输入 | 固定身份 |
 | --- | --- |

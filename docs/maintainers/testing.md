@@ -15,7 +15,7 @@
 | 加速 | Pure/Native 实现选择、ABI、并发、故障和性能验证 | `runtime-freeze` 和发布性能脚本 |
 | Native C | 编译警告、ASan、UBSan、LSan、差分模糊测试、符号隔离 | Native 发布脚本 |
 | 打包 | 仅含源码的暂存目录、九包发布图、隔离的使用方测试、许可证 | 发布脚本 |
-| API 文档 | cjdoc 资格、九包统一站点、Doc IR v16、中文契约与可执行示例 | `api-docs` |
+| API 文档 | cjdoc 发行资产资格、九包统一站点、Doc IR v18、中文契约与可执行示例 | `api-docs` |
 | 覆盖率 | 项目及改动的行和分支覆盖率 | `scripts/coverage.sh` + 改动覆盖率检查器 |
 | 性能 | 固定 CPU 的交替/反转 A/B、校验和、RSS、跨性能配置 | 发布性能脚本 |
 
@@ -29,6 +29,7 @@
 python3 scripts/check_api_inventory.py
 python3 scripts/test_stage_source_tree.py
 python3 scripts/test_release_temp_tree.py
+python3 scripts/test_prepare_cjdoc.py
 python3 scripts/test_check_cjdoc_qualification.py
 python3 scripts/test_generate_api_docs.py
 ```
@@ -46,6 +47,10 @@ SDK、stdx 归档 SHA-256。`workflow_dispatch` 的输入只能确认此固定�
 正式发布、历史性能对照和 cjdoc 资格仍使用既定 STS `1.2.0`。Linux `api-docs` 先用
 STS 生成并冻结 Doc IR，再切换到 nightly 执行全部示例、核对消费方 SDK 身份并生成离线包。
 默认本地发布路径不会接受 nightly，CI 结果不代替 STS 发布证据。
+
+cjdoc 使用官方 `v0.7.8` Linux x64 发行资产。安装器核对归档摘要、包内 33 个文件的清单、
+发行方声明的 SDK/stdx 身份和可执行文件摘要，并实测 `--version`。
+本地 `cjc` 和 `cjpm` 均需报告 STS `1.2.0`；发行二进制不依赖本地编译器的文件摘要。
 
 Linux 测试矩阵和 Windows/macOS Pure 矩阵均显式使用 `-O2`，不自动降级为 `-O1`。
 各平台须记录实际工具链、命令、退出码和首次失败；本地结果不代表托管三平台通过。

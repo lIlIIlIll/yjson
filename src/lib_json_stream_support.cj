@@ -18,6 +18,7 @@ import std.io.*
  * [1]
  * ```
  * @group 10-application 应用 API
+ * @tag stream
  */
 public class YJsonMemoryOutputStream <: OutputStream {
     private let buffer = ArrayList<Byte>()
@@ -38,6 +39,7 @@ public class YJsonMemoryOutputStream <: OutputStream {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag stream
      */
     public func write(bytes: Array<Byte>): Unit { buffer.add(all: bytes) }
     /**
@@ -54,6 +56,7 @@ public class YJsonMemoryOutputStream <: OutputStream {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag stream
      */
     public func flush(): Unit {}
     /**
@@ -73,6 +76,7 @@ public class YJsonMemoryOutputStream <: OutputStream {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag stream
      */
     public func toByteArray(): Array<Byte> { buffer.toArray() }
     /**
@@ -91,6 +95,7 @@ public class YJsonMemoryOutputStream <: OutputStream {
      * 你好
      * ```
      * @group 10-application 应用 API
+     * @tag stream
      */
     public func toUtf8String(): String { String.fromUtf8(toByteArray()) }
 }
@@ -100,6 +105,7 @@ public class YJsonMemoryOutputStream <: OutputStream {
  *
  * read 和 readRemainingBytes 共用一个游标，消耗的数据不会再次返回。字节构造器借用传入数组；读取期间不要修改该数组。此类本身不校验 JSON 或 UTF-8。
  * @group 10-application 应用 API
+ * @tag stream
  */
 public class YJsonByteArrayInputStream <: InputStream {
     private let bytes: Array<Byte>
@@ -120,6 +126,7 @@ public class YJsonByteArrayInputStream <: InputStream {
      * [1]
      * ```
      * @group 10-application 应用 API
+     * @tag stream
      */
     public init(bytes: Array<Byte>) {
         this.bytes = bytes
@@ -140,6 +147,7 @@ public class YJsonByteArrayInputStream <: InputStream {
      * [1]
      * ```
      * @group 10-application 应用 API
+     * @tag stream
      */
     public init(text: String) { this(unsafe { text.rawData() }) }
 
@@ -161,6 +169,7 @@ public class YJsonByteArrayInputStream <: InputStream {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag stream
      */
     public func read(buf: Array<Byte>): Int64 {
         if (remain == 0) { return 0 }
@@ -186,6 +195,7 @@ public class YJsonByteArrayInputStream <: InputStream {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag stream
      */
     public func readRemainingBytes(): Array<Byte> {
         let result = bytes[start..start + remain]

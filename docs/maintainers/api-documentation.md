@@ -1,21 +1,25 @@
 # API 文档注释与 CI
 
-API 站点由固定版本的 cjdoc 从发布包图生成。版本和源码校验和见
+API 站点由固定版本的 cjdoc 发行资产从发布包图生成。资产、源码提交和校验和见
 [`release/cjdoc-tool.toml`](../../release/cjdoc-tool.toml)，解析限制见
 [`release/cjdoc-policy.toml`](../../release/cjdoc-policy.toml)。不要用系统中恰好安装的
 其他 cjdoc 版本替换这条构建链。产品、宏、示例和文档工具统一使用 STS `1.2.0`。
 
-`0.2.0` 文档候选固定使用 cjdoc `0.7.7`。工具资格、真实生成、平台示例和 Pages 的实际结果
-统一记录在[候选实施记录](../implementation/cjdoc-020.md)。
+`0.2.0` 文档候选固定使用官方 cjdoc `0.7.8`（tag `v0.7.8`，源码
+`5c065affd2c45f61549c06808537731ce46b436b`），协议为 Doc IR v18 与 `query-result/4`。
+工具资格、真实生成、平台示例和 Pages 的实际结果统一记录在
+[候选实施记录](../implementation/cjdoc-020.md)。
 
 ## 写能够进入页面的注释
 
 文档注释放在声明前；带注解的类型应放在注解前。当前固定的 cjdoc 使用
 `/** ... */`。普通 `//` 注释和历史 `///` 注释不能代替可绑定的 API 文档注释。
 第一段说明行为，后续段落说明约束、所有权和错误；参数使用 `@param`，非 `Unit`
-函数使用 `@return`，异常使用 `@throws`。
+函数使用 `@return`，异常使用 `@throws`。`returns` 覆盖率把字段、属性以及显式标注类型的
+`static let` 也算作有返回值的声明，各需一条 `@return`，否则原生门槛不会通过。
 逐入口示例放在 `@example`，声明需要执行的例子使用 `{run}`，并标明实际依赖的 profile。
-示例应断言正常结果；错误示例单独验证错误码或失败行为。
+示例应断言正常结果；错误示例单独验证错误码或失败行为。声明另需 `@group`，应用入口另需 `@tag`，
+实现确实提供额外保证时可加裸 `@note`/`@warning`；约定见下文「标签、提示与包概述」。
 
 ```cangjie
 /**
@@ -38,62 +42,155 @@ public func checkedBudget(maxNodes: Int64): Int64 {
 
 ## 生成与验证
 
-从仓库根目录执行。先启用 STS `1.2.0` 和匹配的 stdx，再检查版本：
+从仓库根目录执行。本机使用 cjv 安装的 STS `1.2.0` 工具链与配套 dynamic stdx；
+`envsetup.sh` 必须用 `source` 加载，它会设置 `cjpm` 运行所需的 `LD_LIBRARY_PATH`：
 
 ```bash
+t="$HOME/.cjv/toolchains/sts-1.2.0"
+source "$t/envsetup.sh"
+export CANGJIE_SDK_ROOT="$t" CANGJIE_HOME="$t"
+export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.0/dynamic/stdx"
+export PATH="$t/bin:$t/tools/bin:$PATH"
+ulimit -s 131072
 python3 scripts/validate_cangjie_sts.py --check-installed
+```
+
+最后一条命令输出 `1.2.0`。随后运行流水线单测：
+
+```bash
+python3 scripts/test_check_cjdoc_qualification.py
+python3 scripts/test_prepare_cjdoc.py
 python3 scripts/test_check_api_documentation.py
 python3 scripts/test_generate_api_docs.py
 python3 scripts/test_api_doc_source_guide.py
 python3 scripts/test_run_api_doc_examples.py
 ```
 
-生成文档会编译工具并写入产物。使用磁盘临时目录，并确认空间足够：
+生成文档会写入大量产物，示例逐例编译并运行。使用磁盘临时目录，并确认空间足够：
 
 ```bash
 install -d -m 0700 "$HOME/.cache/agent-tmp"
 findmnt -T "$HOME/.cache/agent-tmp"
 df -h "$HOME/.cache/agent-tmp"
-doc_task=$(mktemp -d -p "$HOME/.cache/agent-tmp" yjson-docs.XXXXXX)
+doc_task=$(mktemp -d -p "$HOME/.cache/agent-tmp" yjson-docs-078.XXXXXX)
 export TMPDIR="$doc_task" TMP="$doc_task" TEMP="$doc_task"
-cjdoc_path=$(scripts/codex_cangjie_env python3 scripts/prepare_cjdoc.py \
-  --cache-dir "$doc_task/cjdoc")
-scripts/codex_cangjie_env python3 scripts/generate_api_docs.py \
-  --cjdoc "$cjdoc_path" \
-  --output "$doc_task/site"
-scripts/codex_cangjie_env python3 scripts/run_api_doc_examples.py "$doc_task/site"
+export PYTHONDONTWRITEBYTECODE=1
+```
+
+安装并自检工具资格。安装器只读取发行资产，不再构建工具源码：
+
+```bash
+cjdoc_path=$(python3 scripts/prepare_cjdoc.py --cache-dir "$doc_task/cjdoc")
+python3 scripts/check_cjdoc_qualification.py --binary "$cjdoc_path"
+"$cjdoc_path" --version
+sha256sum "$cjdoc_path"
+```
+
+输出依次为缓存内 `<cache>/0.7.8-5c065affd2c4-<配置摘要前 16 位>/bin/cjdoc` 的绝对路径、
+`cjdoc qualification passed ...`、`cjdoc 0.7.8` 与二进制摘要
+`ca90421a3eb07c25c5089f1207c1e17445bde3467e10c76e1e21f6b06efe363c`。缓存命中时安装器
+直接用同一份 `bin/qualification.json` 复验并返回，不重复下载。离线复验时用
+`--archive <本地 tar.gz>` 代替下载；资产仍须匹配配置中记录的全部摘要。
+
+生成、执行与检查分三步，均以同一环境变量运行：
+
+```bash
+python3 scripts/generate_api_docs.py --cjdoc "$cjdoc_path" --output "$doc_task/site"
+python3 scripts/run_api_doc_examples.py "$doc_task/site"
 python3 scripts/check_api_documentation.py "$doc_task/site"
 ```
+
+第一步打印 `API documentation generated: <site>`，第二步按 `example-execution.json` 逐例落盘，
+结束时打印 `Doc IR examples: <N> records, 0 failures`，第三步打印
+`API documentation contract passed: ...` 并写出 `documentation-coverage.json` 与离线包。
 
 目标 `site` 必须不存在。检查命令成功后，从生成目录根部的 `index.html` 打开统一站点。
 重跑时另建任务目录，不覆盖已有结果。保留诊断所需失败日志，清理时只删除本次创建的任务目录。
 
 三步分别完成生成、真实消费方执行、完整检查与离线打包。只运行生成命令不会得到已经
-验收的示例或最终下载包。工具资格核对实际源码、SDK、静态 stdx、完整构建参数和产物摘要；
-cjdoc 产品参数为 `-O2 --fno-chir-function-inlining`，其单测另有 O1 例外。
-该例外不用于 yjson 或对比库的性能构建，不能把 cjdoc 的结果写成普通 O2 通过。
+验收的示例或最终下载包。
+
+### 工具资格
+
+资格记录为 [`release/cjdoc-tool.toml`](../../release/cjdoc-tool.toml) 的 schema 5 发行条目，
+安装器 `scripts/prepare_cjdoc.py` 按以下顺序核对，任一步不符即失败，不写入缓存：
+
+1. 配置本身：`distribution = "release"`、`platform = "linux-x64"`、官方 release 下载 URL、
+   全部摘要为小写 64 位十六进制，`binary_path`/`manifest_path` 是 `source_directory` 内的安全相对路径。
+2. 发行资产 `cjdoc-0.7.8-linux-x64.tar.gz` 的 SHA-256 等于 `release_asset_sha256`
+   （`032002656b5ec5ff85873c49b9e2a4656a4664aad562101360f8faa67902b91c`）。
+3. 解包后核对 `release-manifest.json`（`cjdoc.release-package/4`）：`releaseTag`、`sourceCommit`、
+   `sourceTree`、`version`、`platform` 与配置一致，`runtime.sdkVersion` 为 `1.2.0`，
+   清单列出的 33 个文件逐个核对摘要与字节数。
+4. 核对 `release-candidate.json`（`cjdoc.release-candidate/1`）：来源提交与干净标记、
+   `toolchain` 的 stdx 摘要与 SDK/stdx 归档摘要、`binary` 的摘要、大小与版本输出；
+   收据本身由清单的 `candidateReceiptSha256` 绑定。
+5. 二进制摘要等于 `binary_sha256`，且实跑 `--version` 输出包含 `cjdoc 0.7.8`。
+
+通过后写入 `bin/qualification.json`（`yjson.cjdoc-release-qualification/1`），字段为
+`schemaVersion`、`version`、`releaseTag`、`assetSha256`、`binarySha256`、`sourceRevision`、
+`sourceTree`、实测 `versionOutput`、`runtimeDeclared`、`manifestFilesVerified` 与本机
+`cjc`/`cjpm` 版本行，全部确定性、无时间戳。
+`scripts/check_cjdoc_qualification.py` 重新校验二进制非符号链接、可执行、
+摘要与父目录收据逐字段相等，并重跑 `--version`。本地编译器摘要不再作为资格 pin：
+资格只要求 `cjc`/`cjpm` 版本行为 STS `1.2.0`，生成器另外要求 `CANGJIE_STDX_PATH` 指向已安装的
+stdx 目录并记录实际摘要。发行二进制的运行库要求以包内清单声明为准。
+
+同一资产不需要改 CI：`api-docs` 与 `cjdoc-qualification` job 调用同名脚本，
+`prepare_cjdoc.py` 的 `--cache-dir`/`--archive` 参数由 `scripts/ci_job.sh` 传入，
+生成与检查命令不变。
+
+缓存目录名由版本、提交前缀和配置摘要组成，因此改动配置会得到新目录。收据绑定本机的
+`cjc`/`cjpm` 版本行；换了工具链后旧缓存会复验失败，安装器报
+`invalid cjdoc cache exists at <path>` 并要求删除该确切目录后再装，不要手工改收据字段。
+
+### 先行检查与原生覆盖率门槛
+
+生成器把九包复制成 workspace（不改写产品 manifest），在模板中写入：
+
+```toml
+[coverage]
+symbols = 100
+parameters = 100
+returns = 100
+```
+
+随后在复制 standard 配置之前先运行 `<cjdoc> check --project <workspace>`，要求退出码 0。
+该步同时校验配置合法性、诊断与三项原生覆盖率门槛；任何非零退出（含 2）都使生成失败，
+失败信息带 stderr 尾部。标准配置随后由生成器复制成两份：`quality-standard` 保留默认
+standard lint 收集完整诊断，完整站点配置只在末尾追加 `[lint] severity = "off"`。
+
+三项门槛由 cjdoc 原生执行，不是统计脚本的结果。`severity = "off"` 只是展示配置，
+不改变覆盖率分子分母；只有 `--lint-profile off` 会让计数归零，因此流水线始终使用
+`--lint-profile standard`。当前九包实测 `symbols 1052/1052`、`parameters 1080/1080`、
+`returns 651/651`。字段、属性与显式类型的 `static let` 也进入 `returns` 分母，需要各自写
+`@return`；本次为原生报告补了 64 条字段返回值说明。反例的形态是：在临时副本中删掉一条 `@param`
+后 `cjdoc check` 退出 1，并报告 `global parameters coverage 99% is below 100%`。
 
 ## 候选产物与注释覆盖
 
 生成器从发布图构造九包 workspace。统一站点要求跨包搜索、指南与 API 双向链接，并生成
-HTML、Markdown、Doc IR v16、质量报告和 `--agent-full` 完整离线包。新产物不适配旧 URL、
+HTML、Markdown、Doc IR v18、质量报告和 `--agent-full` 完整离线包。新产物不适配旧 URL、
 旧 Doc IR 或旧目录布局。当前工具消费方应同步更新。
 
 | 产物路径 | 用途 |
 | --- | --- |
 | `index.html` | yjson 入口、源码索引、示例和下载导航 |
 | `html/index.html` | cjdoc 统一 API 参考与指南 |
-| `docs.json`、`markdown/`、`coverage/` | 完整站点的 Doc IR v16、Markdown 和展示报告 |
+| `docs.json`、`markdown/`、`coverage/` | 完整站点的 Doc IR v18、Markdown 和展示报告 |
 | `quality-standard/`、`standard-quality-evidence.json`、`quality-inputs/` | 原生 standard lint 完整诊断、质量报告及同源绑定证据 |
 | `html/agent/manifest.json` | 完整站点的离线 query 与 stdio MCP 入口 |
+| `html/llms.txt`、`html/llms-full.txt`、`html/symbol-index.json` | Agent 摘要索引、全文与符号索引；全是生成后必检产物 |
 | `examples/`、`example-execution.json`、`example-mapping.json` | 逐入口消费方源码、依赖清单、实际执行和重载对应记录 |
 | `consumer-sources/` | 固定的产品、宏、Native 构建输入、profile 和许可证，不包含旧 target |
 | `downloads/yjson-api-docs-offline.zip` | 完整检查通过后生成的离线包，附 SHA-256 文件 |
 
-Doc IR v16 只有项目级仓库字段，不能为统一 workspace 同时表达主仓与独立宏仓。
+Doc IR v18 允许用 `[[source.repositories]]` 注册仓库，但本流水线有意不注册：统一 workspace
+同时包含主仓与独立宏仓，机器投影里的单一仓库 URL 会把两个仓库的声明指向同一地址。
 生成器先收集真实声明位置，再生成普通源码指南，最后由 cjdoc 正常生成所有投影。
 `html/concepts/guides/api-source-index.html` 提供逐声明、精确提交和行号的两仓链接；
-机器 Doc IR 保留源码路径、位置和模块，不提供误指仓库的自动 source URL。
+机器 Doc IR 保留源码路径、位置和模块，`project.repository` 保持 `null`，检查器对此断言。
+这是维护者的固定策略，不是 v18 的能力限制；启用注册需要同时解决两仓归属并同步检查器。
 不得事后替换生成的 JSON、HTML、Markdown 或所有权摘要来修补链接。
 逐声明源码指南按完整声明分页，每页最多 32 KiB；分页不能省略声明或截断签名。
 
@@ -111,6 +208,10 @@ workspace Markdown，生成后检查 HTML 中的本地文件链接。
 注释和参数，只排除可选语法高亮字段，再校验原生质量报告和配置的摘要。
 注释门禁消费 `quality-standard/coverage/quality.json`，不能以展示报告代替完整质量报告。
 所有可见声明均须有中文摘要、绑定参数与适用返回说明，并通过原生占位注释检查。
+分组门禁直接解析 v0.7.8 生成的标记：分组徽章是 `data-cjdoc-declaration-group` 的 `span`，
+包页声明行位于 `tr.cj-decl-table__row[data-cjdoc-member][data-member-name]` 内的
+`a.cj-decl-table__link`，包 representation 的 JSON 位于 `html/agent/packages/package-<slug>.json`。
+工具升级改变标记时必须同步 `scripts/check_api_documentation.py`，不能放宽逐成员分组断言。
 
 八个应用包为 `yjson`、`yjson_macros`、`yjson_algorithms`、`yjson_backends`、
 `yjson_native_accel`、`yjson_native`、`yjson_yyjson` 和 `yjson_schema_formats`。
@@ -141,6 +242,66 @@ workspace Markdown，生成后检查 HTML 中的本地文件链接。
 搜索或 Agent 收录范围。宏展开到消费方包中，需要公开访问生成代码支持接口；独立后端也会
 跨包使用桥接类型。不能只按名称或当前应用是否直接调用，判断一个声明能否取消 `public`。
 收窄公开面应单独说明受影响调用与迁移，并同步机器清单、配对宏和外部消费方验证。
+
+### 标签、提示与包概述
+
+应用 API 声明在 `@group 10-application 应用 API` 行之后加**恰好一个** `@tag`，取值为 13 个
+封闭 ID 之一。词表与站点标题在 `scripts/generate_api_docs.py` 的 `DOCUMENTATION_TAGS` 中定义，
+生成器将同一份词表写入 workspace 根及每个成员模块自己的 `cjdoc.toml` 的 `[[metadata.tags]]`，
+HTML 据此提供标签筛选。cjdoc 的元数据按 module 读取，workspace 根定义不会自动传给成员；
+仅在根配置标题会使子包退回显示原始 ID，不能据根包页面判断九包标题已经生效。
+
+| 标签 | 标题 | 适用声明 |
+| --- | --- | --- |
+| `parse` | 解析 | `YJson.fromJson*`、reader 家族等读入 JSON 的入口 |
+| `serialize` | 序列化 | `toJson*`、writer 家族等写出 JSON 的入口 |
+| `value` | 可变树 | `JsonNode`、`JsonKind`、`JsonLocation` 等可变树与位置类型 |
+| `document` | 只读文档 | `JsonDocument` 及其只读视图 |
+| `codec` | 编解码 | `JsonCodec` 契约与内置编解码 |
+| `stream` | 流式 | 流式读写类型 |
+| `schema` | Schema | JSON Schema 校验与 formats |
+| `pointer` | Pointer | JSON Pointer |
+| `jsonpath` | JSONPath | JSONPath |
+| `patch` | Patch | JSON Patch |
+| `native` | Native | 加速后端与桥接入口 |
+| `options` | 选项 | 读写选项与资源限制类型 |
+| `macro` | 宏 | 四个公开宏（位于独立宏仓） |
+
+归类按声明的主导读者任务，同组重载取同一标签；单一职责类型与其成员保持一致。
+`YJson` 跨越多个任务，门面类型用 `parse`，`fromJson*` 用 `parse`，
+`toJson*`/`toJsonBytes*`/`writeJson*` 用 `serialize`，`parseDocument*` 用 `document`。
+`enumCase` 种类的声明不加，枚举项随所属枚举的上下文筛选。
+只有 `application` 分类的声明使用该词表；生成代码 SPI 与第一方内部接口不加。
+当前 459 条 application 声明中扣除 20 个枚举项，共 439 条带标签。四个宏的注释在独立宏仓，
+它们的 `@tag macro` 只能随该仓的新提交生效；此时主仓的 manifest、lock 与 gitlink 必须同步指向
+新提交，源码指南也改用该提交的链接。
+
+提示块用在实现确实提供、且注释已记载的契约上，当前共 8 处，均为无属性的裸
+`@note`/`@warning`（不写 `[id=]`/`[lang=]` 之类属性）：
+
+| 位置 | 形式 | 要点 |
+| --- | --- | --- |
+| `YJson.writeJson` 流式入口 | `@warning` | 流归调用方，库不关闭；预算或 I/O 失败时可能已写入部分字节且不回滚 |
+| `JsonWriteOptions.maxOutputBytes` | `@note` | 内存目标在完成阶段检查预算，流目标在追加时检查 |
+| `JsonDocument.root` | `@note` | 根视图自身保留底层存储，需要独立可变树时调用 `materialize` |
+| `JsonValueView` 派生读取 | `@warning` | 视图不是可变树快照；资源后端视图随文档关闭失效 |
+| `JsonReadOptions.duplicateKeyPolicy` | `@note` | 默认 `Reject`，`LastWins` 的顺序语义由调用方承担 |
+| `JsonReadOptions.maxStringBytes` | `@note` | 字符串预算在扫描该字符串时立即报错，可能先于更靠后的语法错误 |
+| `BackendJsonDocument` | `@warning` | 文档拥有后端资源，须由取得它的调用方关闭 |
+| `YJsonNativeAccel.initialize` | `@note` | 进程级状态，须在首次普通 `YJson` 调用前显式执行且不可更换 provider |
+
+新增提示前先核对实现与该承诺一致；没有额外保证的声明不要加提示，不要用提示代替正文。
+
+九个包各有一份概述 `docs/package-overviews/<package>.md`（中文，约 10–12 行：适用场景、
+核心类型、典型调用流程、资源生命周期、常见误用），内容取自架构文档、包 README 与现有指南。
+`create_workspace` 把这些文件复制进 workspace，并逐个注册：
+
+```toml
+[docs.packages.yjson_native]
+overview = "docs/package-overviews/yjson_native.md"
+```
+
+概述会渲染进 cjdoc 自动生成的包页面，不需要另建 `[[docs.pages]]` 条目，也不改变包的声明集合。
 
 Linux 验证全部适用示例和真实 Native 链接；Windows/macOS 验证 Pure 示例。
 Linux 消费方要求 131072 KiB OS 栈；macOS 保留继承的 OS 栈限制，并记录实际限制和
