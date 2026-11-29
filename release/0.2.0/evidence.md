@@ -21,15 +21,15 @@
 | 包内身份核验 | `cjdoc.release-package/4` 的 33 个文件逐一核对大小与摘要；`release-candidate.json` 的 SDK、stdx 和二进制身份与配置一致 |
 | 运行时声明 | SDK `1.2.0`，stdx digest `e62289d5b88af440de04a26a30c79403d024f6accfacfd96607ae409ad9c1df2` |
 | 文档协议 | Doc IR v18、query-result/4、declaration/3、page/2、search-index/11 |
-| 独立宏仓提交 | 本地 `e9d48318779823290e38811267ab72995ac5bd3c`，在与 `2bfd34c` 相同的源码树上仅增加四个 `@tag macro` 和 README 说明；未 push、未合并 |
-| 本地最终文档输入 | 154 个文件，SHA-256 `6a05a69e3312864b57ebe5d4ba39ef6a57c0a26a5fcb4fec7478263c907bda58` |
-| 本地完整验收 | 九包 1052 条声明；333/333 个真实消费方示例，0 失败；symbols 1052/1052、parameters 1080/1080、returns 651/651 |
-| 最终 Doc IR 文件 SHA-256 | `873b326506d65460a9795815e4010935c14ad28400ddb90c0175070fba70c17c` |
-| 本地完整离线包 | 17901135 字节，5412 个文件，SHA-256 `ffaa5196de9efca55657a65140d07baa43c47ad16fcb7ffdcd37f9ffba1cf62f`；配套校验文件一致 |
+| 独立宏仓提交 | [宏仓 PR #14](https://github.com/lIlIIlIll/yjson_macros/pull/14) 合并提交 `78c7e32bc70fcf5975e7b8f704c669e655bb2e4b`，与本地验收用的 `e9d4831` 的源码树相同 |
+| 历史本地文档输入（合并宏 pin 之前） | 154 个文件，SHA-256 `6a05a69e3312864b57ebe5d4ba39ef6a57c0a26a5fcb4fec7478263c907bda58` |
+| 历史本地完整验收 | 九包 1052 条声明；333/333 个真实消费方示例，0 失败；symbols 1052/1052、parameters 1080/1080、returns 651/651 |
+| 历史 Doc IR 文件 SHA-256 | `873b326506d65460a9795815e4010935c14ad28400ddb90c0175070fba70c17c` |
+| 历史本地完整离线包 | 17901135 字节，5412 个文件，SHA-256 `ffaa5196de9efca55657a65140d07baa43c47ad16fcb7ffdcd37f9ffba1cf62f`；配套校验文件一致 |
 
 工具配置见 [`release/cjdoc-tool.toml`](../cjdoc-tool.toml)。本机资格验证及篡改收据拒绝检查已通过；
 九包完整生成、全量示例与最终门禁结果统一追加到[实施记录](../../docs/implementation/cjdoc-020.md)。
-本轮不把旧 Pages、平台示例或性能结果转记为新候选通过。宏提交合并前，不能把其源码链接称为已公开可访问。
+新候选的验证范围见实施记录；历史 Pages、平台示例和性能结果只适用于各自的原始候选。
 
 ## 历史工具链与已验收源码快照（cjdoc 0.7.7）
 

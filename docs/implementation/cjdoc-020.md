@@ -1499,7 +1499,7 @@ tree `55994754cf3895b04d59889c2dfe2f9d5eb61be9`。发行包 SHA-256 为
 仅增加四个 `@tag macro` 和 README 说明，主仓全部相关 manifest、lock 与 gitlink 配对更新。
 GitButler 所用宏仓目标合并提交与 `2bfd34c` 的 tree 均为
 `3b5b9e6b7ec7ecd406b96c0b920d4529aa08bbd0`，没有混入宏行为变化。
-宏提交尚未 push 或合并；源码指南中对应提交链接暂不代表公开可访问。
+在本节记录的验收时点，宏提交尚未推送或合并。
 
 | 需求 | 实现与验证证据 | 当前状态 |
 | --- | --- | --- |
@@ -1571,3 +1571,17 @@ python3 scripts/check_api_documentation.py "<doc-task>/site"
 机器文档消费方同步迁到 Doc IR v18 / query-result/4，不提供旧格式适配层。
 若需回滚，主仓流水线、工具配置、宏依赖 pin 与 gitlink 一起回退，再重新生成并执行示例，
 不能混用新旧 Doc IR、工具资格或执行收据。运行时公开 API、ABI 与 JSON 行为不变。
+
+## 主仓 PR #22 的候选
+
+宏仓 [PR #14](https://github.com/lIlIIlIll/yjson_macros/pull/14) 已合入。
+主仓的 24 份 manifest/lock 和 gitlink 统一绑定宏仓合并提交 `78c7e32bc70fcf5975e7b8f704c669e655bb2e4b`。
+该提交的源码树与 `e9d4831` 相同。独立使用方测试核验生成代码写入超预算后的前缀、
+错误码与调用方流所有权，以及随后写入仍能追加完整文档。
+
+SSH 服务器保留了源码 `a2ac5f13df79608920b744cf65831e666b0eb9e6` 的两轮七库测量。
+本候选与该快照的 benchmark 产品、harness 摘要一致，但仓库当前的严格证据标记仍绑定旧候选。
+纯仓颉 Deep Nested 解码对照门禁通过；同一候选的完整 Pure release 门禁未通过，
+`yjsonBytesEncodeProfileBundle` 候选/基线耗时比为 1.05074，高于 1.05 上限。
+保留此前完整资格失败，不能用单个 Deep Nested 子集或七库样本替代。
+主仓 PR 保持草稿；本节不声明托管 CI、Pages 或发布资格通过。
