@@ -1,4 +1,4 @@
 version = 0
 
 [requires]
-  yjson_macros = {git = "https://github.com/lIlIIlIll/yjson_macros.git", commitId = "e9d48318779823290e38811267ab72995ac5bd3c", output-type = "static"}
+  yjson_macros = {git = "https://github.com/lIlIIlIll/yjson_macros.git", commitId = "78c7e32bc70fcf5975e7b8f704c669e655bb2e4b", output-type = "static"}
