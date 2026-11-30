@@ -1,0 +1,4 @@
+371cbe3ce6a62b59def65cda87bc14919428502a7fd8c3ed0f47efa4406df7be  seven-library-cjdoc-078-batch1.tar.gz
+036ace118789a33dde4d653656b9167116e192aa23020b69338e4388ea811fcc  seven-library-cjdoc-078-batch2.tar.gz
+da8fae68627502c0e94c8fa4b4043d70ebf68de758ff39f244193255d15aad9f  seven-library-cjdoc-078-harness.tar.gz
+f227ab30382daa7a5bef2b45b48271b81095bf63e6e37f013d67ff6d8647b280  verification.json

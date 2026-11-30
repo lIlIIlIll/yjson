@@ -1,0 +1,32 @@
+{
+  "projection": [
+    {
+      "file": "seven-library-cjdoc-078-batch1.tar.gz",
+      "originalSha256": "b90a353a52bd9ed8613546d2f504ec6631f88e4efabdee509c44e17276ef4c60",
+      "publicSha256": "371cbe3ce6a62b59def65cda87bc14919428502a7fd8c3ed0f47efa4406df7be",
+      "memberCount": 3005,
+      "payloadsByteIdentical": true,
+      "nonOwnerAttributesIdentical": true
+    },
+    {
+      "file": "seven-library-cjdoc-078-batch2.tar.gz",
+      "originalSha256": "3df2591109da948153f04a68ec36cfe70dadd75054dc92f77baff72f9b6bc139",
+      "publicSha256": "036ace118789a33dde4d653656b9167116e192aa23020b69338e4388ea811fcc",
+      "memberCount": 3005,
+      "payloadsByteIdentical": true,
+      "nonOwnerAttributesIdentical": true
+    },
+    {
+      "file": "seven-library-cjdoc-078-harness.tar.gz",
+      "originalSha256": "9dbc4e5ce5b8ad3837a927fa8495d417402d1ced30ddff5483fd79a32776d412",
+      "publicSha256": "da8fae68627502c0e94c8fa4b4043d70ebf68de758ff39f244193255d15aad9f",
+      "memberCount": 582,
+      "payloadsByteIdentical": true,
+      "nonOwnerAttributesIdentical": true
+    }
+  ],
+  "measuredCommit": "a2ac5f13df79608920b744cf65831e666b0eb9e6",
+  "sourceAndHarnessMatch": true,
+  "fixedWorkAndRssVerified": true,
+  "summariesReproduced": true
+}

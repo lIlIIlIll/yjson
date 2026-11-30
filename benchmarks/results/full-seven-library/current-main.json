@@ -1,72 +1,36 @@
 {
   "candidate": {
-    "identity_sha256": "44031890bd8a2f07ffacd8698bc1ac82225adbb0f4f8f8426156066bf3635cc0",
-    "lockstep_manifests_sha256": "e0c1f7f28b959e2f84558b247219fc621d422891c9364119591b2ee08b23b193",
+    "identity_sha256": "2c263446355ab2b332992d9d37ef05b2d084d7fe0caf5be56c67006fc6fdc1d3",
+    "lockstep_manifests_sha256": "20c054599962daffa78a6e84ba5deebf16497b5f490e841a2bc5c20998c1cd79",
     "package_version": "0.2.0",
     "release_graph_sha256": "27fcf7286a24a009fc10e8eea89aece7286293eba91d28f23e50e69f958a248c",
-    "root_lock_sha256": "999a8acc477b499f3f0f3df71bb5e8cdf0dc47c4f400c49b01c5925682d6d3f0",
-    "root_manifest_sha256": "43149fe15c69b7ae93a017d848a972a66e7b5b5f84a3a585d37909234d4fdc4e"
+    "root_lock_sha256": "516f08c8f3f8b965abbc2ba6a802a9e33c42d242db0e503059d138b26c9ca293",
+    "root_manifest_sha256": "9a1c3a68d76825257d73d317a7711d51de57de00da172c800d58412555cb75eb"
   },
   "checksum_files": [
-    "all-publication-content-audit.json",
-    "all-publication-content-review.json",
-    "audit-pure-build.py",
-    "c1-offline-verification.json",
-    "c1-publication-content-audit.json",
-    "c1-publication-content-review.json",
-    "c1-publication-projection.json",
-    "c2-offline-verification.json",
-    "c2-publication-content-audit.json",
-    "c2-publication-content-review.json",
-    "c2-publication-projection.json",
-    "canonical-report-rows.json",
-    "diagnostic-history-content-audit.json",
-    "diagnostic-history-content-review.json",
-    "diagnostic-history-offline-verification.json",
-    "diagnostic-history-projection.json",
-    "download-verification.json",
-    "frozen-candidate-binding.json",
-    "issue-9-diagnostic-history.raw.tar.gz",
-    "offline_compiler_audit.py",
-    "project-archives.py",
-    "publication-content-audit.json",
-    "publication-content-review.json",
-    "publication-projection.json",
-    "pure-issue9-failure-C2.tar.gz",
-    "pure-issue9-first-failure-C.tar.gz",
-    "pure-issue9-qualified.tar.gz",
-    "pure-issue9-source-inputs.tar.gz",
-    "pure-offline-verification.json",
-    "server-packet-inventory.json",
-    "seven-library-issue9-batch1.tar.gz",
-    "seven-library-issue9-batch2.tar.gz",
-    "seven-library-issue9-build-audits.tar.gz",
-    "seven-library-issue9-harness.tar.gz",
-    "seven-offline-verification.json",
-    "trusted-replay-tool-manifest.json",
-    "verify-failed-pure.py",
-    "verify-history.py",
-    "verify-pure.py",
-    "verify-seven.py"
+    "seven-library-cjdoc-078-batch1.tar.gz",
+    "seven-library-cjdoc-078-batch2.tar.gz",
+    "seven-library-cjdoc-078-harness.tar.gz",
+    "verification.json"
   ],
-  "effective_harness_sha256": "0f16fde97703cf34328a37cbbdfa37ceb6d20d636e0a48f3ea8a2de2beefad8e",
-  "evidence_dir": "benchmarks/results/full-seven-library/2026-11-03-issue-9-contracts",
+  "effective_harness_sha256": "54646ee9f472430782b7e7063d67b494334e5e5d11dd4ebc668e9f143185aeb3",
+  "evidence_dir": "benchmarks/results/full-seven-library/2026-11-18-cjdoc-078",
   "formal_archives": [
     {
-      "file": "seven-library-issue9-batch1.tar.gz",
-      "root": "seven-library-issue9-batch1"
+      "file": "seven-library-cjdoc-078-batch1.tar.gz",
+      "root": "seven-library-cjdoc-078-batch1"
     },
     {
-      "file": "seven-library-issue9-batch2.tar.gz",
-      "root": "seven-library-issue9-batch2"
+      "file": "seven-library-cjdoc-078-batch2.tar.gz",
+      "root": "seven-library-cjdoc-078-batch2"
     }
   ],
   "harness_archive": {
-    "file": "seven-library-issue9-harness.tar.gz",
-    "root": "seven-library-issue9-harness"
+    "file": "seven-library-cjdoc-078-harness.tar.gz",
+    "root": "seven-library-cjdoc-078-harness"
   },
-  "measured_commit": "aa128768beaaa4383586ae306ab0c0d2f74ce172",
-  "product_source_sha256": "a0ca74e163e77bf33a0c48267b2b0dc0f51e81b85178dc7a6eba1a20c0bd34c6",
-  "result_doc": "docs/performance/results/2026-11-03-issue-9-contracts-seven-library.md",
+  "measured_commit": "a2ac5f13df79608920b744cf65831e666b0eb9e6",
+  "product_source_sha256": "62ad28d25a179424f3d0a5a56fb1daf8ba6de0a748b5a269d2d241548062379a",
+  "result_doc": "docs/performance/results/2026-11-18-cjdoc-078-seven-library.md",
   "schema_version": 3
 }
