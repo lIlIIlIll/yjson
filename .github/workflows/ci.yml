@@ -338,7 +338,23 @@ jobs:
           YJSON_API_DOCS_OUTPUT: target/api-docs
         run: |
           ulimit -s 131072
-          scripts/ci_job.sh api-docs
+          scripts/ci_job.sh api-docs generate-only
+      - name: Install the pinned nightly for Linux documentation consumers
+        env:
+          EXPECTED_NIGHTLY: ${{ needs.sts.outputs.nightly }}
+        run: |
+          python3 scripts/cangjie_ci_sdk.py --validate-version "$EXPECTED_NIGHTLY"
+          python3 scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"
+      - name: Execute and seal the full documentation contract
+        env:
+          YJSON_CI_DEPENDENCY_OVERRIDE: '-O2'
+          TMPDIR: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+        run: |
+          ulimit -s 131072
+          python3 scripts/run_api_doc_examples.py target/api-docs
+          python3 scripts/check_api_documentation.py --ci-nightly target/api-docs
       - name: Upload downloadable API documentation
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -364,7 +380,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022, macos-15]
+        os: [windows-2022, macos-15]
     defaults:
       run:
         shell: bash
@@ -379,11 +395,6 @@ jobs:
         run: |
           python3 scripts/cangjie_ci_sdk.py --validate-version "$EXPECTED_NIGHTLY"
           python3 scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"
-      - name: Install Linux native example prerequisites
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang gcc libidn2-dev
       - name: Download the qualified Linux documentation and frozen sources
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:

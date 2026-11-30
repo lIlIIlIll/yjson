@@ -43,8 +43,8 @@ GitHub 产品 CI 固定使用 [nightly `1.3.0-alpha.20261129001031`](https://git
 SDK、stdx 归档 SHA-256。`workflow_dispatch` 的输入只能确认此固定版本，不能选 `latest`。
 `scripts/cangjie_ci_sdk.py` 校验归档后才安装并导出环境，产品门禁还检查实际执行的工具。
 
-正式发布、历史性能对照和 cjdoc 资格仍使用既定 STS `1.2.0`。Linux 文档生成与离线参考
-保留该工具链的绑定检查；同一 Doc IR 的消费者另在 Linux、Windows 和 macOS 使用 nightly。
+正式发布、历史性能对照和 cjdoc 资格仍使用既定 STS `1.2.0`。Linux `api-docs` 先用
+STS 生成并冻结 Doc IR，再切换到 nightly 执行全部示例、核对消费方 SDK 身份并生成离线包。
 默认本地发布路径不会接受 nightly，CI 结果不代替 STS 发布证据。
 
 Linux 测试矩阵和 Windows/macOS Pure 矩阵均显式使用 `-O2`，不自动降级为 `-O1`。
@@ -90,8 +90,8 @@ Linux x86_64 的 `tests` 矩阵包含：
 - `custom-native`、`yyjson-native`、Clang/GCC、sanitizer、short fuzz、yyjson co-link。
 
 `pure-platforms` 在 Windows Server 2022 x64 和 macOS 15 arm64 上运行核心包与算法的 Pure 检查，
-不构建 Native 包。`api-doc-examples-pure` 在 Linux、Windows 与 macOS 用 nightly 执行各平台适用的
-示例。`api-docs` 保留 STS 文档资格并生成 Pages 产物；只有推送到 `main` 后才部署。
+不构建 Native 包。Windows 和 macOS 的 `api-doc-examples-pure` 下载同一冻结源码，用 nightly
+运行适用示例；Linux 示例由 `api-docs` 执行。Pages 仅在推送到 `main` 且所有门禁通过后部署。
 `coverage`、七库性能证据检查和流性能证据检查各自独立运行。
 
 `generated-change-risk` 是独立的源码变更检查。PR 或推送修改

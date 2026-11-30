@@ -111,7 +111,8 @@ def setup(root: pathlib.Path) -> None:
     if sys.platform == 'win32':
         commands.extend(libraries)
     else:
-        env[variable] = os.pathsep.join([*(p.as_posix() for p in libraries), *filter(None, [os.environ.get(variable)])])
+        # Do not inherit the producer toolchain's library path in the docs job.
+        env[variable] = os.pathsep.join(p.as_posix() for p in libraries)
     path = os.pathsep.join([*(p.as_posix() for p in commands), os.environ['PATH']])
     receipt = describe_installation(root, {**os.environ, **env, 'PATH': path})
     serialized = json.dumps(receipt, sort_keys=True)

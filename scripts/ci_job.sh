@@ -169,6 +169,11 @@ case "$job" in
             --binary "$cjdoc_binary"
         ;;
     api-docs)
+        case "$mode" in
+            '') ;;
+            generate-only) : "${YJSON_API_DOCS_OUTPUT:?generate-only requires a persistent output directory}" ;;
+            *) echo 'api-docs mode must be generate-only or empty' >&2; exit 2 ;;
+        esac
         export PYTHONDONTWRITEBYTECODE=1
         python3 "$repo/scripts/test_check_api_documentation.py"
         python3 "$repo/scripts/test_generate_api_docs.py"
@@ -180,8 +185,10 @@ case "$job" in
             --cjdoc "$cjdoc_binary" --output "$docs_output"
         test -f "$docs_output/index.html"
         test -f "$docs_output/api-docs.json"
-        python3 "$repo/scripts/run_api_doc_examples.py" "$docs_output"
-        python3 "$repo/scripts/check_api_documentation.py" "$docs_output"
+        if [[ "$mode" != generate-only ]]; then
+            python3 "$repo/scripts/run_api_doc_examples.py" "$docs_output"
+            python3 "$repo/scripts/check_api_documentation.py" "$docs_output"
+        fi
         ;;
     runtime-freeze)
         require_cangjie

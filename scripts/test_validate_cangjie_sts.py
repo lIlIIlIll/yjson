@@ -126,18 +126,26 @@ class HostedWorkflowWiringTests(unittest.TestCase):
     def test_product_jobs_use_nightly_without_relaxing_cjdoc_qualification(self) -> None:
         blocks = re.split(r"(?m)(?=^  [a-zA-Z0-9_-]+:\s*$)", self.workflow)
         jobs = {block.splitlines()[0].strip().rstrip(":"): block for block in blocks}
-        for name in ("tests", "pure-platforms", "api-doc-examples-pure", "coverage"):
+        for name in ("tests", "pure-platforms", "api-docs", "api-doc-examples-pure", "coverage"):
             with self.subTest(job=name):
                 self.assertIn("EXPECTED_NIGHTLY: ${{ needs.sts.outputs.nightly }}", jobs[name])
                 self.assertIn('scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"', jobs[name])
         for name in ("pure-platforms", "api-doc-examples-pure", "coverage"):
             self.assertNotIn("channel: sts", jobs[name])
-        self.assertIn("os: [ubuntu-24.04, windows-2022, macos-15]", jobs["api-doc-examples-pure"])
+        self.assertIn("os: [windows-2022, macos-15]", jobs["api-doc-examples-pure"])
         self.assertIn("if: matrix.gate == 'cjdoc-qualification'", jobs["tests"])
         self.assertIn("if: matrix.gate != 'cjdoc-qualification'", jobs["tests"])
         self.assertIn("channel: sts", jobs["api-docs"])
         self.assertIn("version: ${{ needs.sts.outputs.version }}", jobs["api-docs"])
-        self.assertNotIn("--install", jobs["api-docs"])
+        producer = jobs["api-docs"]
+        stages = [producer.index(command) for command in (
+            'scripts/ci_job.sh api-docs generate-only',
+            'scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"',
+            'scripts/run_api_doc_examples.py target/api-docs',
+            'scripts/check_api_documentation.py --ci-nightly target/api-docs',
+            'uses: actions/upload-artifact@',
+        )]
+        self.assertEqual(stages, sorted(stages))
 
 
 if __name__ == "__main__":
