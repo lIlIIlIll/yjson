@@ -80,12 +80,15 @@ src/lib_json_direct_writer.cj
 src/lib_json_document.cj
 src/lib_json_fast_reader.cj
 src/lib_json_generated_support_v1.cj
+src/lib_json_map_codecs.cj
 src/lib_json_native_scanner.cj
 src/lib_json_node_semantics.cj
+src/lib_json_option_codecs.cj
 src/lib_json_parser.cj
 src/lib_json_parser_core.cj
 src/lib_json_resource_limits.cj
 src/lib_json_runtime.cj
+src/lib_json_sequence_codecs.cj
 src/lib_json_stream_parser.cj
 src/lib_json_stream_support.cj
 src/lib_json_stream_tape.cj

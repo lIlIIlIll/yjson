@@ -48,6 +48,17 @@ class GeneratedChangeRiskTest(unittest.TestCase):
         errors = RISK.validate_changed_paths(["src/lib_json_direct_codec.cj"])
         self.assertEqual(len(errors), 1)
 
+    def test_each_collection_codec_change_requires_external_runtime_behavior(self) -> None:
+        consumer = "packages/codec_integration/src/generated_collections_test.cj"
+        for name in ("map", "option", "sequence"):
+            path = f"src/lib_json_{name}_codecs.cj"
+            with self.subTest(path=path):
+                self.assertIn(path, RISK.validate_changed_paths([path])[0])
+                self.assertEqual(RISK.validate_changed_paths([path, consumer]), [])
+                self.assertEqual(
+                    len(RISK.validate_behavioral_test_diff([path, consumer], "")), 1
+                )
+
     def test_risk_and_external_runtime_test_pass_together(self) -> None:
         self.assertEqual(
             RISK.validate_changed_paths(

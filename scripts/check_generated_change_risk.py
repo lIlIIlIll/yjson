@@ -16,6 +16,9 @@ RISK_FILES = {
     "src/lib_json_direct_codec.cj",
     "src/lib_json_direct_reader.cj",
     "src/lib_json_direct_writer.cj",
+    "src/lib_json_map_codecs.cj",
+    "src/lib_json_option_codecs.cj",
+    "src/lib_json_sequence_codecs.cj",
 }
 CONSUMER_TEST_PREFIX = "packages/codec_integration/src/"
 

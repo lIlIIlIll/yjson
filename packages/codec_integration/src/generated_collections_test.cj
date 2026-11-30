@@ -197,6 +197,29 @@ private func externalFastReadError(text: String): JsonException {
 @Test
 class GeneratedCollectionConsumerTest {
     @TestCase
+    func optionalMapOfInt64ArraysRoundTrips(): Unit {
+        let codec = JsonCodecs.option(JsonCodecs.stringMap(JsonCodecs.array(JsonCodecs.int64)))
+        let absent = YJson.fromJson("null", codec: codec)
+        @Assert(absent.isNone())
+        @Expect(YJson.toJson(absent, codec: codec), "null")
+
+        let decoded = YJson.fromJson("{\"empty\":[],\"numbers\":[7,-2]}", codec: codec).getOrThrow()
+        @Assert(decoded.size, 2)
+        @Assert(decoded["empty"].size, 0)
+        @Assert(decoded["numbers"].size, 2)
+        @Expect(decoded["numbers"][0], 7)
+        @Expect(decoded["numbers"][1], -2)
+
+        let text = YJson.toJson(Some(decoded), codec: codec)
+        let roundTrip = YJson.fromJson(text, codec: codec).getOrThrow()
+        @Assert(roundTrip.size, 2)
+        @Expect(roundTrip["empty"].size, 0)
+        @Assert(roundTrip["numbers"].size, 2)
+        @Expect(roundTrip["numbers"][0], 7)
+        @Expect(roundTrip["numbers"][1], -2)
+    }
+
+    @TestCase
     func generatedScalarRecordRoundTripsThroughCompactCodec(): Unit {
         let value = ExternalScalarRecord()
         value.i1 = 1
