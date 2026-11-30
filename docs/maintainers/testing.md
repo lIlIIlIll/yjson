@@ -57,15 +57,14 @@ Linux 测试矩阵和 Windows/macOS Pure 矩阵均显式使用 `-O2`，不自动
 显式优化级别覆盖只用于单独诊断，不改变发布资格要求。
 
 固定 nightly 会把内置 Float codec 的接口调用错误绑定到测试包的手写 codec。
-`core`、`registry-candidate-root`（本地为 `registry-rehearsal` 的一个阶段）和 Windows/macOS Pure 门禁仅为根测试包加
+Linux `core`、本地 `registry-rehearsal` 和 Windows/macOS Pure 门禁仅为根测试包加
 `--fno-chir-devirtualization`，继续使用 `-O2` 并执行全部用例。
 库、其他测试包、消费方示例及 STS 验证不使用此开关。换用其他 nightly 时不自动沿用。
 
-Linux 托管 `core` 和 `registry-candidate-root` 各有 90 分钟，使用本 job 创建并清理的
-16 GiB 临时 swap。本地脚本不调整宿主机 swap。
-`registry-candidate-root` 从干净的发布源树另复制诊断树，以单编译任务构建完整 `-O2`
-根测试包并复用该产物运行。托管 `registry-rehearsal` 在独立 runner 上用干净源树重建九包、
-核对包的可重现性并验证实际消费方。两项均须通过；其余 Linux matrix job 为 45 分钟。
+托管 Linux `core` 使用本 job 创建并清理的 16 GiB 临时 swap，时限为 90 分钟。
+它在干净发布源树的诊断副本上核对 API 清单并执行完整 `-O2` 根测试，不重复编译同一组测试。
+独立的 `registry-rehearsal` 门禁仍须从干净源树重建九包、核对包的可重现性并验证实际消费方。
+两项均须通过；其余 Linux matrix job 为 45 分钟。本地脚本不调整宿主机 swap。
 Windows Pure 分开记录根测试包编译（75 分钟）、运行（10 分钟）和算法测试（30 分钟）。
 根测试运行复用同一 job 的编译产物，不重新构建；三步均须成功。macOS Pure 仍限 45 分钟。
 
@@ -97,7 +96,7 @@ Linux x86_64 的 `tests` 矩阵包含：
 
 - `api-inventory`、`cjdoc-qualification`、`runtime-freeze`、`core`；
 - `standards-conformance`、`schema-formats-conformance`；
-- `examples`、`macro-consumer`、`algorithms-consumer`、`registry-candidate-root`、`registry-rehearsal`；
+- `examples`、`macro-consumer`、`algorithms-consumer`、`registry-rehearsal`；
 - `custom-native`、`yyjson-native`、Clang/GCC、sanitizer、short fuzz、yyjson co-link。
 
 `pure-platforms` 在 Windows Server 2022 x64 和 macOS 15 arm64 上运行核心包与算法的 Pure 检查，

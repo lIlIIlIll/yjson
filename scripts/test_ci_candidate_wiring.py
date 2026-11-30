@@ -170,7 +170,7 @@ class CandidateCiWiringTests(unittest.TestCase):
             self.assertNotIn(candidate.resolve(), pathlib.Path(observed.read_text()).parents)
             self.assertEqual({p.relative_to(candidate): p.read_bytes() for p in candidate.rglob("*") if p.is_file()}, before)
 
-    def test_registry_gate_reuses_existing_clean_candidate(self) -> None:
+    def test_staged_core_and_registry_keep_existing_clean_candidate_untouched(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             candidate = pathlib.Path(temporary)
             scripts = candidate / "scripts"
@@ -233,12 +233,16 @@ class CandidateCiWiringTests(unittest.TestCase):
             env["PATH"] = str(fake_bin) + os.pathsep + env["PATH"]
             env["YJSON_TEST_MARKER"] = str(registry_marker)
             env["YJSON_TEST_DIAGNOSTIC"] = str(diagnostic_marker)
-            for phase in ([], ["artifacts"]):
-                with self.subTest(phase=phase):
+            for command, diagnostics, artifacts in (
+                (["core", "staged"], True, False),
+                (["registry-rehearsal"], True, True),
+                (["registry-rehearsal", "artifacts"], False, True),
+            ):
+                with self.subTest(command=command):
                     registry_marker.unlink(missing_ok=True)
                     diagnostic_marker.unlink(missing_ok=True)
                     subprocess.run(
-                        ["bash", str(scripts / "ci_job.sh"), "registry-rehearsal", *phase],
+                        ["bash", str(scripts / "ci_job.sh"), *command],
                         cwd=ROOT,
                         env=env,
                         check=True,
@@ -247,10 +251,12 @@ class CandidateCiWiringTests(unittest.TestCase):
                     )
                     self.assertFalse(restage_marker.exists())
                     self.assertFalse((candidate / ".diagnostic-build").exists())
-                    self.assertEqual(diagnostic_marker.exists(), not phase)
-                    recorded = registry_marker.read_text(encoding="utf-8")
-                    self.assertIn("--require-clean-candidate", recorded)
-                    self.assertIn(f"--candidate-root {candidate}", recorded)
+                    self.assertEqual(diagnostic_marker.exists(), diagnostics)
+                    self.assertEqual(registry_marker.exists(), artifacts)
+                    if artifacts:
+                        recorded = registry_marker.read_text(encoding="utf-8")
+                        self.assertIn("--require-clean-candidate", recorded)
+                        self.assertIn(f"--candidate-root {candidate}", recorded)
 
 class CiGateRegressionTests(unittest.TestCase):
     """Exercise real gate entrypoints with isolated inputs, not copies of their logic."""

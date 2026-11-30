@@ -163,16 +163,13 @@ def identity() -> dict:
     return observed
 
 
-def run_root_tests(phase: str, serial_build: bool = False) -> int:
+def run_root_tests(phase: str) -> int:
     command = ['cjpm', 'test', '--no-color']
     if phase == 'build':
         command += ['--no-run', '--verbose']
-        if serial_build:
-            command += ['--jobs', '1']
     elif phase == 'run':
         command += ['--skip-build']
-    workaround = read_pin()['version'] == '1.3.0-alpha.20261129001031'
-    if not (workaround or serial_build):
+    if read_pin()['version'] != '1.3.0-alpha.20261129001031':
         return subprocess.run(command, check=False).returncode
 
     manifest = pathlib.Path('cjpm.toml')
@@ -180,18 +177,12 @@ def run_root_tests(phase: str, serial_build: bool = False) -> int:
     config = tomllib.loads(original.decode('utf-8'))
     if (config['package']['name'] != 'yjson' or config['package']['compile-option'] != '-O2'
             or 'test' in config.get('profile', {})):
-        raise ValueError('nightly root test requires the default yjson -O2 test profile')
+        raise ValueError('nightly root test workaround requires the default yjson -O2 test profile')
 
-    options = ['-O2']
-    if workaround:
-        # This nightly binds imported Float codecs to the wrong test-local implementations.
-        options.append('--fno-chir-devirtualization')
-    if serial_build:
-        # cjpm's --jobs limits its scheduler, not the test compiler's worker count.
-        options.append('--jobs=1')
-    flags = ' '.join(options)
-    profile = f'\n[profile.test.build]\ncompile-option = "{flags}"\n'.encode()
-    print(f'Nightly yjson test package: {flags}', flush=True)
+    # This nightly binds imported Float codecs to the wrong test-local implementations.
+    # Only the separately compiled test package needs the flag.
+    profile = b'\n[profile.test.build]\ncompile-option = "-O2 --fno-chir-devirtualization"\n'
+    print('Nightly yjson test package: -O2 --fno-chir-devirtualization', flush=True)
     try:
         manifest.write_bytes(original + b'\n' + profile)
         return subprocess.run(command, check=False).returncode
@@ -207,17 +198,14 @@ def main() -> int:
     action.add_argument('--install', type=pathlib.Path)
     action.add_argument('--check-installed', action='store_true')
     action.add_argument('--test-root', nargs='?', const='all', choices=('all', 'build', 'run'))
-    parser.add_argument('--serial-test-build', action='store_true')
     args = parser.parse_args()
-    if args.serial_test_build and args.test_root != 'build':
-        parser.error('--serial-test-build requires --test-root build')
     try:
         if args.install:
             setup(args.install.resolve())
         elif args.check_installed:
             print(json.dumps(identity(), sort_keys=True))
         elif args.test_root:
-            return run_root_tests(args.test_root, args.serial_test_build)
+            return run_root_tests(args.test_root)
         else:
             version = read_pin()['version']
             if args.validate_version is not None and args.validate_version != version:
