@@ -13,7 +13,11 @@ trap 'rm -rf "$modules"' EXIT
 require_cangjie() {
     command -v cjc >/dev/null || { echo 'cjc is required on the CI runner' >&2; exit 2; }
     command -v cjpm >/dev/null || { echo 'cjpm is required on the CI runner' >&2; exit 2; }
-    python3 "$repo/scripts/validate_cangjie_sts.py" --check-installed >/dev/null
+    if [[ -n "${YJSON_CI_SDK_ROOT:-}" ]]; then
+        python3 "$repo/scripts/cangjie_ci_sdk.py" --check-installed >/dev/null
+    else
+        python3 "$repo/scripts/validate_cangjie_sts.py" --check-installed >/dev/null
+    fi
 }
 
 dependency_override_args() {
@@ -64,6 +68,17 @@ PY
     cp "$backup" "$manifest"
     rm -f "$backup"
     return "$status"
+}
+
+run_root_tests() {
+    if [[ -n "${YJSON_CI_SDK_ROOT:-}" ]]; then
+        python3 "$repo/scripts/cangjie_ci_sdk.py" --test-root "${1:-all}"
+    elif [[ $# -eq 0 ]]; then
+        cjpm test --no-color
+    else
+        echo 'split root tests require the pinned CI nightly' >&2
+        return 2
+    fi
 }
 
 stage_modules() {
@@ -165,6 +180,11 @@ case "$job" in
             --binary "$cjdoc_binary"
         ;;
     api-docs)
+        case "$mode" in
+            '') ;;
+            generate-only) : "${YJSON_API_DOCS_OUTPUT:?generate-only requires a persistent output directory}" ;;
+            *) echo 'api-docs mode must be generate-only or empty' >&2; exit 2 ;;
+        esac
         export PYTHONDONTWRITEBYTECODE=1
         python3 "$repo/scripts/test_check_api_documentation.py"
         python3 "$repo/scripts/test_generate_api_docs.py"
@@ -176,17 +196,15 @@ case "$job" in
             --cjdoc "$cjdoc_binary" --output "$docs_output"
         test -f "$docs_output/index.html"
         test -f "$docs_output/api-docs.json"
-        python3 "$repo/scripts/run_api_doc_examples.py" "$docs_output"
-        python3 "$repo/scripts/check_api_documentation.py" "$docs_output"
+        if [[ "$mode" != generate-only ]]; then
+            python3 "$repo/scripts/run_api_doc_examples.py" "$docs_output"
+            python3 "$repo/scripts/check_api_documentation.py" "$docs_output"
+        fi
         ;;
     runtime-freeze)
         require_cangjie
         run_with_dependency_override "$repo/packages/runtime_freeze_contract" \
             "$repo/scripts/runtime_freeze_contract_checks.sh"
-        ;;
-    core)
-        require_cangjie
-        (cd "$repo" && cjpm test --no-color)
         ;;
     pure-platform)
         require_cangjie
@@ -198,7 +216,15 @@ case "$job" in
         fi
         # A failing test is not an infrastructure retry. Propagate the first
         # failure while honoring any explicit dependency optimization override.
-        run_with_dependency_override "$repo" cjpm test --no-color
+        case "$mode" in
+            build-root|run-root)
+                run_with_dependency_override "$repo" run_root_tests "${mode%-root}"
+                exit
+                ;;
+            "") run_with_dependency_override "$repo" run_root_tests ;;
+            algorithms) ;;
+            *) echo "unknown Pure test phase: $mode" >&2; exit 2 ;;
+        esac
         run_with_dependency_override "$repo/packages/yjson_algorithms" \
             cjpm test --no-color
         ;;
@@ -257,8 +283,13 @@ case "$job" in
             --modules-root "$modules" --only algorithms --only schema-formats \
             "${override_args[@]}"
         ;;
-    registry-rehearsal)
+    core|registry-rehearsal)
         require_cangjie
+        case "$job:$mode" in
+            core:) (cd "$repo" && run_root_tests); exit ;;
+            core:staged|registry-rehearsal:|registry-rehearsal:artifacts) ;;
+            *) echo "unknown $job phase: $mode" >&2; exit 2 ;;
+        esac
         if [[ ! -e "$repo/.git" && \
                 -f "$repo/release/candidate-provenance.json" ]]; then
             candidate="$repo"
@@ -266,11 +297,14 @@ case "$job" in
             candidate="$modules/release-candidate"
             python3 "$repo/scripts/release_temp_tree.py" "$candidate" --enforce-clean
         fi
-        diagnostic="$modules/release-candidate-diagnostic"
-        cp -a "$candidate" "$diagnostic"
-        PYTHONDONTWRITEBYTECODE=1 \
-            python3 "$diagnostic/scripts/check_api_inventory.py"
-        run_with_dependency_override "$diagnostic" cjpm test --no-color
+        if [[ "$mode" != artifacts ]]; then
+            diagnostic="$modules/release-candidate-diagnostic"
+            cp -a "$candidate" "$diagnostic"
+            PYTHONDONTWRITEBYTECODE=1 \
+                python3 "$diagnostic/scripts/check_api_inventory.py"
+            run_with_dependency_override "$diagnostic" run_root_tests
+            if [[ "$job" == core ]]; then exit; fi
+        fi
         rehearsal="$modules/registry-rehearsal"
         registry_args=()
         if [[ -n "${YJSON_CI_DEPENDENCY_OVERRIDE:-}" ]]; then
@@ -338,7 +372,7 @@ PY
         "$repo/scripts/release_yyjson_colink_check.sh"
         ;;
     *)
-        echo 'usage: scripts/ci_job.sh {stream-docs|perf-evidence-drift [strict|integrity-only]|api-inventory|cjdoc-qualification|api-docs|runtime-freeze|core|pure-platform|standards-conformance|schema-formats-conformance|performance-comparison|examples|macro-consumer|algorithms-consumer|registry-rehearsal|custom-native|yyjson-native|native-clang|native-gcc|sanitizer|fuzz-short|fuzz-extended|yyjson-colink}' >&2
+        echo 'usage: scripts/ci_job.sh {stream-docs|perf-evidence-drift [strict|integrity-only]|api-inventory|cjdoc-qualification|api-docs|runtime-freeze|core [staged]|pure-platform|standards-conformance|schema-formats-conformance|performance-comparison|examples|macro-consumer|algorithms-consumer|registry-rehearsal [artifacts]|custom-native|yyjson-native|native-clang|native-gcc|sanitizer|fuzz-short|fuzz-extended|yyjson-colink}' >&2
         exit 2
         ;;
 esac

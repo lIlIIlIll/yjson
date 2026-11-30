@@ -1,5 +1,7 @@
 package yjson_codec_integration
 
+import std.collection.*
+import std.io.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import yjson.*
@@ -42,6 +44,37 @@ private class ApiDocumentationPairCodec <: JsonCodec<ApiDocumentationRecord> {
         let nickname = if (reader.tryReadNull()) { None<String> } else { Some(reader.readString()) }
         reader.endArray()
         ApiDocumentationRecord(id, nickname)
+    }
+}
+
+private class ApiDocumentationRecordingStream <: OutputStream & Resource {
+    private let bytes = ArrayList<Byte>()
+    private var closed = false
+
+    public func write(value: Array<Byte>): Unit {
+        if (closed) { throw IllegalStateException("output stream is closed") }
+        bytes.add(all: value)
+    }
+
+    public func flush(): Unit {
+        if (closed) { throw IllegalStateException("output stream is closed") }
+    }
+
+    public func isClosed(): Bool { closed }
+
+    public func close(): Unit { closed = true }
+
+    func text(): String { String.fromUtf8(bytes.toArray()) }
+}
+
+@JsonCodec
+class ApiDocumentationStreamPayload {
+    public let label: String
+    public let items: ArrayList<Int64>
+
+    public init(label: String, items: ArrayList<Int64>) {
+        this.label = label
+        this.items = items
     }
 }
 
@@ -162,6 +195,38 @@ class ApiDocumentationContractConsumerTest {
             @Expect(error.code, "string_too_large")
             @Expect(error.location.getOrThrow().byteOffset, 2)
         }
+    }
+
+    @TestCase
+    func outputBudgetFailureLeavesCallerStreamIntactAndAppendable(): Unit {
+        // Exercise a large generated payload without depending on the writer's
+        // buffer size or on how many bytes it emits before a budget failure.
+        let items = ArrayList<Int64>()
+        for (index in 0..3000) {
+            items.add(index)
+        }
+        let value = ApiDocumentationStreamPayload(
+            String.fromUtf8(Array<Byte>(64, repeat: b'l')), items)
+        let expected = YJson.toJson(value)
+
+        let stream = ApiDocumentationRecordingStream()
+        let error = @AssertThrows[JsonException](YJson.writeJson(value, stream,
+            options: JsonWriteOptions(maxOutputBytes: expected.size - 1)))
+        @Expect(error.code, "output_too_large")
+
+        // Already emitted bytes must be a prefix within the output budget.
+        let partial = stream.text()
+        @Expect(partial.size <= expected.size - 1, true)
+        @Expect(expected.startsWith(partial), true)
+        @Expect(stream.isClosed(), false)
+
+        // Ownership stays with the caller, so the stream still accepts writes and
+        // the next call appends a whole document instead of resetting the prefix.
+        YJson.writeJson(value, stream, options: JsonWriteOptions(maxOutputBytes: expected.size))
+        @Expect(stream.text(), partial + expected)
+
+        @Expect(stream.isClosed(), false)
+        stream.close()
     }
 
     @TestCase

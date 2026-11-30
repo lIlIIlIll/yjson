@@ -1,72 +1,38 @@
 {
   "candidate": {
-    "identity_sha256": "44031890bd8a2f07ffacd8698bc1ac82225adbb0f4f8f8426156066bf3635cc0",
-    "lockstep_manifests_sha256": "e0c1f7f28b959e2f84558b247219fc621d422891c9364119591b2ee08b23b193",
+    "identity_sha256": "49025a1126a147e7c21edfb55fa76c3838d391665a005d5b76ef60077f3442f4",
+    "lockstep_manifests_sha256": "20c054599962daffa78a6e84ba5deebf16497b5f490e841a2bc5c20998c1cd79",
     "package_version": "0.2.0",
     "release_graph_sha256": "27fcf7286a24a009fc10e8eea89aece7286293eba91d28f23e50e69f958a248c",
-    "root_lock_sha256": "999a8acc477b499f3f0f3df71bb5e8cdf0dc47c4f400c49b01c5925682d6d3f0",
-    "root_manifest_sha256": "43149fe15c69b7ae93a017d848a972a66e7b5b5f84a3a585d37909234d4fdc4e"
+    "root_lock_sha256": "516f08c8f3f8b965abbc2ba6a802a9e33c42d242db0e503059d138b26c9ca293",
+    "root_manifest_sha256": "9a1c3a68d76825257d73d317a7711d51de57de00da172c800d58412555cb75eb"
   },
   "checksum_files": [
-    "all-publication-content-audit.json",
-    "all-publication-content-review.json",
-    "audit-pure-build.py",
-    "c1-offline-verification.json",
-    "c1-publication-content-audit.json",
-    "c1-publication-content-review.json",
-    "c1-publication-projection.json",
-    "c2-offline-verification.json",
-    "c2-publication-content-audit.json",
-    "c2-publication-content-review.json",
-    "c2-publication-projection.json",
-    "canonical-report-rows.json",
-    "diagnostic-history-content-audit.json",
-    "diagnostic-history-content-review.json",
-    "diagnostic-history-offline-verification.json",
-    "diagnostic-history-projection.json",
-    "download-verification.json",
-    "frozen-candidate-binding.json",
-    "issue-9-diagnostic-history.raw.tar.gz",
-    "offline_compiler_audit.py",
-    "project-archives.py",
-    "publication-content-audit.json",
-    "publication-content-review.json",
-    "publication-projection.json",
-    "pure-issue9-failure-C2.tar.gz",
-    "pure-issue9-first-failure-C.tar.gz",
-    "pure-issue9-qualified.tar.gz",
-    "pure-issue9-source-inputs.tar.gz",
-    "pure-offline-verification.json",
-    "server-packet-inventory.json",
-    "seven-library-issue9-batch1.tar.gz",
-    "seven-library-issue9-batch2.tar.gz",
-    "seven-library-issue9-build-audits.tar.gz",
-    "seven-library-issue9-harness.tar.gz",
-    "seven-offline-verification.json",
-    "trusted-replay-tool-manifest.json",
-    "verify-failed-pure.py",
-    "verify-history.py",
-    "verify-pure.py",
-    "verify-seven.py"
+    "pure-regression-deep-head.tar.gz",
+    "pure-regression-release.tar.gz",
+    "seven-library-regression-batch1.tar.gz",
+    "seven-library-regression-batch2.tar.gz",
+    "seven-library-regression-harness.tar.gz",
+    "verification.json"
   ],
-  "effective_harness_sha256": "0f16fde97703cf34328a37cbbdfa37ceb6d20d636e0a48f3ea8a2de2beefad8e",
-  "evidence_dir": "benchmarks/results/full-seven-library/2026-11-03-issue-9-contracts",
+  "effective_harness_sha256": "54646ee9f472430782b7e7063d67b494334e5e5d11dd4ebc668e9f143185aeb3",
+  "evidence_dir": "benchmarks/results/full-seven-library/2026-11-30-regression",
   "formal_archives": [
     {
-      "file": "seven-library-issue9-batch1.tar.gz",
-      "root": "seven-library-issue9-batch1"
+      "file": "seven-library-regression-batch1.tar.gz",
+      "root": "seven-library-regression-batch1"
     },
     {
-      "file": "seven-library-issue9-batch2.tar.gz",
-      "root": "seven-library-issue9-batch2"
+      "file": "seven-library-regression-batch2.tar.gz",
+      "root": "seven-library-regression-batch2"
     }
   ],
   "harness_archive": {
-    "file": "seven-library-issue9-harness.tar.gz",
-    "root": "seven-library-issue9-harness"
+    "file": "seven-library-regression-harness.tar.gz",
+    "root": "seven-library-regression-harness"
   },
-  "measured_commit": "aa128768beaaa4383586ae306ab0c0d2f74ce172",
-  "product_source_sha256": "a0ca74e163e77bf33a0c48267b2b0dc0f51e81b85178dc7a6eba1a20c0bd34c6",
-  "result_doc": "docs/performance/results/2026-11-03-issue-9-contracts-seven-library.md",
+  "measured_commit": "d8fdc9e7ca42b4f5be261072cf03a993871d8ce6",
+  "product_source_sha256": "94f8304af867674d57efbf2af5e32155bf3b92d858ed5ae3d6c069997d129ad7",
+  "result_doc": "docs/performance/results/2026-11-30-regression-seven-library.md",
   "schema_version": 3
 }

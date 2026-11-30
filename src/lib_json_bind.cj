@@ -26,12 +26,16 @@ public type YJsonHashMap<K, V> = HashMap<K, V>
  *
  * 在 @JsonCodec 字段或枚举构造项上使用 @JsonName["wire_name"]。字段采用该名称读写，枚举采用该名称作为构造项标记；同一类型中的名称和别名不得冲突。
  * @group 10-application 应用 API
+ * @tag codec
  */
 @Annotation
 public class JsonName {
     /**
      * JSON 字段名称。
+     *
+     * @return 正在绑定的 JSON 字段名称。
      * @group 10-application 应用 API
+     * @tag codec
      */
     public let value: String
 
@@ -50,6 +54,7 @@ public class JsonName {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public const init(value: String) {
         this.value = value
@@ -61,6 +66,7 @@ public class JsonName {
  *
  * 在 @JsonCodec 类型的字段上使用 @JsonIgnore。被忽略字段不从输入读取，也不写入输出。
  * @group 10-application 应用 API
+ * @tag codec
  */
 @Annotation
 public class JsonIgnore {
@@ -79,6 +85,7 @@ public class JsonIgnore {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public const init() {}
 }
@@ -88,6 +95,7 @@ public class JsonIgnore {
  *
  * 在字段上使用 @JsonIncludeNull；未使用此注解的 None 字段可从对象输出中省略。
  * @group 10-application 应用 API
+ * @tag codec
  */
 @Annotation
 public class JsonIncludeNull {
@@ -106,6 +114,7 @@ public class JsonIncludeNull {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public const init() {}
 }
@@ -115,12 +124,16 @@ public class JsonIncludeNull {
  *
  * 使用 @JsonAlias["old_name"]，可重复声明。编码仍使用首选名称；别名不改变重复键策略。
  * @group 10-application 应用 API
+ * @tag codec
  */
 @Annotation
 public class JsonAlias {
     /**
      * 解码时接受的备选字段名称。
+     *
+     * @return 解码时可接受的备选字段名称。
      * @group 10-application 应用 API
+     * @tag codec
      */
     public let value: String
 
@@ -139,6 +152,7 @@ public class JsonAlias {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public const init(value: String) {
         this.value = value
@@ -161,6 +175,7 @@ public class JsonUsingMetadata {
      *
      * 保存源码文本，不是运行时解析后的 codec 或类型对象。
      *
+     * @return 保留的 codec 源码表达式文本。
      * @group 20-generated-spi 生成代码 SPI
      */
     public let expression: String
@@ -192,12 +207,16 @@ public class JsonUsingMetadata {
  *
  * 与 @JsonCodec、@JsonSubtype 配合使用。默认判别字段为 type；解码根据已声明的判别值选择子类型。
  * @group 10-application 应用 API
+ * @tag codec
  */
 @Annotation
 public class JsonPolymorphic {
     /**
      * 用于选择子类型的 JSON 字段名称。
+     *
+     * @return 解码时用于选择子类型的 JSON 字段名称。
      * @group 10-application 应用 API
+     * @tag codec
      */
     public let discriminator: String
 
@@ -217,6 +236,7 @@ public class JsonPolymorphic {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public const init(discriminator!: String = "type") {
         this.discriminator = discriminator
@@ -240,6 +260,7 @@ public class JsonSubtypeMetadata {
      *
      * 保存源码文本，不是运行时解析后的 codec 或类型对象。
      *
+     * @return 保留的判别值与具体子类型的源码表达式文本。
      * @group 20-generated-spi 生成代码 SPI
      */
     public let expression: String

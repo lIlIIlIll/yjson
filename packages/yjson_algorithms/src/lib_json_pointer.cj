@@ -15,6 +15,7 @@ func jsonPointerError(message: String, pointer: String,
  * 不可变的 RFC 6901 JSON Pointer；空字符串表示根，令牌中的 `~0` 和 `~1` 分别表示 `~` 和 `/`。
  *
  * @group 10-application 应用 API
+ * @tag pointer
  */
 public class JsonPointer <: ToString {
     private let source: String
@@ -41,6 +42,7 @@ public class JsonPointer <: ToString {
      * a/b
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public static func parse(pointer: String): JsonPointer {
         JsonPointer(pointer, parseJsonPointerSegments(pointer))
@@ -62,6 +64,7 @@ public class JsonPointer <: ToString {
      * a b
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public static func parseUriFragment(fragment: String): JsonPointer {
         if (!fragment.startsWith("#")) {
@@ -87,6 +90,7 @@ public class JsonPointer <: ToString {
      * c
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public func tokens(): Array<String> {
         let result = ArrayList<String>(segments.size)
@@ -109,6 +113,7 @@ public class JsonPointer <: ToString {
      * false
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public func isRoot(): Bool { segments.isEmpty() }
 
@@ -125,6 +130,7 @@ public class JsonPointer <: ToString {
      * /a b
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public func toString(): String { source }
 
@@ -141,6 +147,7 @@ public class JsonPointer <: ToString {
      * #/a%20b
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public func toUriFragment(): String {
         let bytes = unsafe { source.rawData() }
@@ -178,6 +185,7 @@ public class JsonPointer <: ToString {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public func find(root: JsonValueView): Option<JsonValueView> {
         var current: JsonValueView = root
@@ -218,6 +226,7 @@ public class JsonPointer <: ToString {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public func find(document: JsonDocument): Option<JsonValueView> { find(document.root()) }
 
@@ -241,6 +250,7 @@ public class JsonPointer <: ToString {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public func evaluate(root: JsonValueView): JsonValueView {
         find(root).getOrThrow({ =>
@@ -269,6 +279,7 @@ public class JsonPointer <: ToString {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag pointer
      */
     public func evaluate(document: JsonDocument): JsonValueView { evaluate(document.root()) }
 

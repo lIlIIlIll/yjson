@@ -170,7 +170,7 @@ class CandidateCiWiringTests(unittest.TestCase):
             self.assertNotIn(candidate.resolve(), pathlib.Path(observed.read_text()).parents)
             self.assertEqual({p.relative_to(candidate): p.read_bytes() for p in candidate.rglob("*") if p.is_file()}, before)
 
-    def test_registry_gate_reuses_existing_clean_candidate(self) -> None:
+    def test_staged_core_and_registry_keep_existing_clean_candidate_untouched(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             candidate = pathlib.Path(temporary)
             scripts = candidate / "scripts"
@@ -186,6 +186,7 @@ class CandidateCiWiringTests(unittest.TestCase):
             )
             restage_marker = candidate / "unexpected-restage"
             registry_marker = candidate / "registry-args"
+            diagnostic_marker = candidate / "diagnostic-root-ran"
             write_executable(
                 scripts / "release_temp_tree.py",
                 f"""
@@ -224,23 +225,38 @@ class CandidateCiWiringTests(unittest.TestCase):
                 """,
             )
             for command in ("cjc", "cjpm"):
-                fake_cangjie_tool(fake_bin / command, ': > .diagnostic-build' if command == "cjpm" else "")
+                action = ""
+                if command == "cjpm":
+                    action = ': > .diagnostic-build; : > "$YJSON_TEST_DIAGNOSTIC"'
+                fake_cangjie_tool(fake_bin / command, action)
             env = os.environ.copy()
             env["PATH"] = str(fake_bin) + os.pathsep + env["PATH"]
             env["YJSON_TEST_MARKER"] = str(registry_marker)
-            subprocess.run(
-                ["bash", str(scripts / "ci_job.sh"), "registry-rehearsal"],
-                cwd=ROOT,
-                env=env,
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-            self.assertFalse(restage_marker.exists())
-            self.assertFalse((candidate / ".diagnostic-build").exists())
-            recorded = registry_marker.read_text(encoding="utf-8")
-            self.assertIn("--require-clean-candidate", recorded)
-            self.assertIn(f"--candidate-root {candidate}", recorded)
+            env["YJSON_TEST_DIAGNOSTIC"] = str(diagnostic_marker)
+            for command, diagnostics, artifacts in (
+                (["core", "staged"], True, False),
+                (["registry-rehearsal"], True, True),
+                (["registry-rehearsal", "artifacts"], False, True),
+            ):
+                with self.subTest(command=command):
+                    registry_marker.unlink(missing_ok=True)
+                    diagnostic_marker.unlink(missing_ok=True)
+                    subprocess.run(
+                        ["bash", str(scripts / "ci_job.sh"), *command],
+                        cwd=ROOT,
+                        env=env,
+                        check=True,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertFalse(restage_marker.exists())
+                    self.assertFalse((candidate / ".diagnostic-build").exists())
+                    self.assertEqual(diagnostic_marker.exists(), diagnostics)
+                    self.assertEqual(registry_marker.exists(), artifacts)
+                    if artifacts:
+                        recorded = registry_marker.read_text(encoding="utf-8")
+                        self.assertIn("--require-clean-candidate", recorded)
+                        self.assertIn(f"--candidate-root {candidate}", recorded)
 
 class CiGateRegressionTests(unittest.TestCase):
     """Exercise real gate entrypoints with isolated inputs, not copies of their logic."""
@@ -300,7 +316,7 @@ class CiGateRegressionTests(unittest.TestCase):
         linux = workflow.split("\n  tests:\n", 1)[1].split("\n  pure-platforms:\n", 1)[0]
         pure = workflow.split("\n  pure-platforms:\n", 1)[1].split("\n  api-docs:\n", 1)[0]
         self.assertIn("optimization: ['-O2']", linux)
-        for platform in ("windows-2022", "macos-14"):
+        for platform in ("windows-2022", "macos-15"):
             self.assertIn(f"- os: {platform}\n            optimization: '-O2'", pure)
         for job in (linux, pure):
             self.assertIn("YJSON_CI_DEPENDENCY_OVERRIDE: ${{ matrix.optimization }}", job)

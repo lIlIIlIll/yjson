@@ -1,0 +1,32 @@
+{
+  "seven-library-regression-batch1.tar.gz": {
+    "originalSha256": "9d16acf447f2967188e64faf9206847283f49b2951cdb86bceecc0c47cd233e2",
+    "publishedSha256": "716d1a1738cdc00fc6778104b9c501480e71814329861f1707520713458af0d4",
+    "members": 4460,
+    "verifiedPayloadAndNonOwnerAttributes": true
+  },
+  "seven-library-regression-batch2.tar.gz": {
+    "originalSha256": "54c42e462257d2b5f4033ecb843c0c2dfe8a10068244aae0c0b33ea4b1d89224",
+    "publishedSha256": "4ec5009b594a5be24edaa3acb6fbe3a43a60eb10d8a26dd33eab2d03649e2381",
+    "members": 4460,
+    "verifiedPayloadAndNonOwnerAttributes": true
+  },
+  "seven-library-regression-harness.tar.gz": {
+    "originalSha256": "757e79eb310ab3253fed1f06584eccd3ac6debcf88391767d3f6b1225edf2484",
+    "publishedSha256": "48f39ead152e8e058f4fe9ad5826c5f9e970e68d8db1dea17d2ac459803c8fda",
+    "members": 750,
+    "verifiedPayloadAndNonOwnerAttributes": true
+  },
+  "pure-regression-release.tar.gz": {
+    "originalSha256": "2a20f2a6df8ad3cbab74e7f963d7b95f75c0be82624ad0c815d538647b0d8496",
+    "publishedSha256": "e202e65fe0fade5a200f8234928146b43b99051d5f9ef9f1a6594c2f743310df",
+    "members": 3465,
+    "verifiedPayloadAndNonOwnerAttributes": true
+  },
+  "pure-regression-deep-head.tar.gz": {
+    "originalSha256": "d11a9eb648b400a1f02773474712010853048932bcff1eb78bad0dc40f50e807",
+    "publishedSha256": "c4c99c487663b8db76e8f871d14d4aa1d01f257822ab503577b27873ecc9d9f2",
+    "members": 297,
+    "verifiedPayloadAndNonOwnerAttributes": true
+  }
+}

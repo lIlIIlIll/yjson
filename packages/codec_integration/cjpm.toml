@@ -14,4 +14,4 @@ package-configuration = {}
 
 [dependencies]
 yjson = { path = "../.." }
-yjson_macros = { git = "https://github.com/lIlIIlIll/yjson_macros.git", commitId = "2bfd34c08c421c04a0cd8e3d1326140849f1f21b" }
+yjson_macros = { git = "https://github.com/lIlIIlIll/yjson_macros.git", commitId = "78c7e32bc70fcf5975e7b8f704c669e655bb2e4b" }

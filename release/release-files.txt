@@ -23,6 +23,15 @@ docs/codec-generation.md
 docs/configuration-and-errors.md
 docs/custom-codecs.md
 docs/library-comparison.md
+docs/package-overviews/yjson.md
+docs/package-overviews/yjson_algorithms.md
+docs/package-overviews/yjson_backends.md
+docs/package-overviews/yjson_macros.md
+docs/package-overviews/yjson_native.md
+docs/package-overviews/yjson_native_accel.md
+docs/package-overviews/yjson_native_primitives.md
+docs/package-overviews/yjson_schema_formats.md
+docs/package-overviews/yjson_yyjson.md
 docs/maintainers/api-documentation.md
 docs/maintainers/native-internals.md
 docs/maintainers/repository-layout.md
@@ -191,6 +200,7 @@ scripts/ci_fresh_checkout.sh
 scripts/release_registry_rehearsal.py
 scripts/validate_cangjie_sts.py
 scripts/test_validate_cangjie_sts.py
+scripts/cangjie_ci_sdk.py
 scripts/test_ci_candidate_wiring.py
 scripts/test_json_pure_perf_compare.py
 scripts/test_benchmark_pure_direct.py
@@ -414,3 +424,15 @@ benchmarks/results/full-seven-library/2026-10-30-issue-15-contracts/README.md
 docs/performance/results/2026-11-03-issue-9-contracts-pure.md
 docs/performance/results/2026-11-03-issue-9-contracts-seven-library.md
 benchmarks/results/full-seven-library/2026-11-03-issue-9-contracts/README.md
+
+# cjdoc 0.7.8 source-bound seven-library report
+docs/performance/results/2026-11-18-cjdoc-078-seven-library.md
+benchmarks/results/full-seven-library/2026-11-18-cjdoc-078/README.md
+benchmarks/results/full-seven-library/2026-11-18-cjdoc-078/checksums.txt
+benchmarks/results/full-seven-library/2026-11-18-cjdoc-078/verification.json
+
+# cjdoc and coverage test source-bound performance report
+docs/performance/results/2026-11-30-regression-seven-library.md
+benchmarks/results/full-seven-library/2026-11-30-regression/README.md
+benchmarks/results/full-seven-library/2026-11-30-regression/checksums.txt
+benchmarks/results/full-seven-library/2026-11-30-regression/verification.json
