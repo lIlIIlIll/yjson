@@ -170,22 +170,24 @@ let name = document.root().member("name").getOrThrow().asString()
 
 ## 性能
 
-下表列出 cjdoc 0.7.8 候选第二批七库均稳定的 8 项，单位为微秒/操作、中位数。
+下表列出 cjdoc 0.7.8 与覆盖率回归测试合并候选第二批七库均稳定的 10 项，单位为微秒/操作、中位数。
 两批各 770 个单元，仓颉测量构建使用 `-O2`；进程配置为 `cjProcessorNum=1`、
 `cjHeapSize=128MB`，七库单核绑定。源码和 SDK 身份只适用于本批测量。
 
 | Workload | yjson | stdx.json | cangjieJSON | json4cj | cjfast_json | Jackson | fastjson2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Address encode | 0.379 | 1.038 | 0.903 | 0.999 | 0.909 | 0.179 | 0.066 |
-| Address decode | 0.214 | 1.789 | 0.563 | 1.798 | 0.693 | 0.321 | 0.072 |
-| Person encode | 1.072 | 4.051 | 5.631 | 2.231 | 3.748 | 0.570 | 0.268 |
-| Person decode | 1.634 | 7.223 | 4.934 | 6.195 | 4.722 | 1.130 | 0.420 |
-| Large Array encode | 18.594 | 37.736 | 80.490 | 37.594 | 34.565 | 9.089 | 4.136 |
-| Large Array decode | 36.564 | 64.807 | 43.305 | 64.674 | 44.025 | 18.878 | 5.024 |
-| Large Map decode | 11.947 | 54.943 | 58.703 | 50.226 | 49.503 | 5.308 | 3.891 |
-| Deep Nested decode | 46.216 | 49.168 | 36.441 | 44.133 | 32.956 | 10.045 | 3.433 |
+| Address encode | 0.381 | 1.045 | 0.904 | 1.003 | 0.912 | 0.181 | 0.067 |
+| Address decode | 0.214 | 1.791 | 0.564 | 1.795 | 0.696 | 0.320 | 0.074 |
+| Person encode | 1.065 | 4.059 | 5.645 | 2.240 | 3.743 | 0.567 | 0.268 |
+| Person decode | 1.650 | 7.216 | 4.929 | 6.218 | 4.704 | 1.129 | 0.420 |
+| Large Array encode | 18.612 | 37.830 | 80.583 | 37.683 | 34.668 | 9.189 | 4.147 |
+| Large Array decode | 36.602 | 64.633 | 43.342 | 64.686 | 44.037 | 18.969 | 5.092 |
+| Large Map encode | 3.755 | 26.307 | 46.753 | 29.284 | 27.960 | 1.733 | 1.729 |
+| Large Map decode | 11.954 | 55.058 | 58.568 | 50.066 | 49.497 | 5.302 | 3.941 |
+| Deep Nested encode | 20.944 | 29.916 | 51.387 | 29.319 | 26.401 | 4.476 | 2.490 |
+| Deep Nested decode | 46.319 | 49.106 | 36.484 | 44.354 | 33.015 | 10.096 | 3.431 |
 
-完整波动、RSS、输入身份与 Pure 发布门禁未通过的记录见[七库报告](docs/performance/results/2026-11-18-cjdoc-078-seven-library.md)。
+样本波动、输入身份和独立的 Pure 对照见[七库及 Pure 复测报告](docs/performance/results/2026-11-30-regression-seven-library.md)。
 这些样本不代表发布资格，也不外推到 Native、默认并发配置、其他平台或其他 SDK。
 方法见[性能文档](docs/performance/README.md)。
 

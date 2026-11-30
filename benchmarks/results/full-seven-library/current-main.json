@@ -1,6 +1,6 @@
 {
   "candidate": {
-    "identity_sha256": "2c263446355ab2b332992d9d37ef05b2d084d7fe0caf5be56c67006fc6fdc1d3",
+    "identity_sha256": "49025a1126a147e7c21edfb55fa76c3838d391665a005d5b76ef60077f3442f4",
     "lockstep_manifests_sha256": "20c054599962daffa78a6e84ba5deebf16497b5f490e841a2bc5c20998c1cd79",
     "package_version": "0.2.0",
     "release_graph_sha256": "27fcf7286a24a009fc10e8eea89aece7286293eba91d28f23e50e69f958a248c",
@@ -8,29 +8,31 @@
     "root_manifest_sha256": "9a1c3a68d76825257d73d317a7711d51de57de00da172c800d58412555cb75eb"
   },
   "checksum_files": [
-    "seven-library-cjdoc-078-batch1.tar.gz",
-    "seven-library-cjdoc-078-batch2.tar.gz",
-    "seven-library-cjdoc-078-harness.tar.gz",
+    "pure-regression-deep-head.tar.gz",
+    "pure-regression-release.tar.gz",
+    "seven-library-regression-batch1.tar.gz",
+    "seven-library-regression-batch2.tar.gz",
+    "seven-library-regression-harness.tar.gz",
     "verification.json"
   ],
   "effective_harness_sha256": "54646ee9f472430782b7e7063d67b494334e5e5d11dd4ebc668e9f143185aeb3",
-  "evidence_dir": "benchmarks/results/full-seven-library/2026-11-18-cjdoc-078",
+  "evidence_dir": "benchmarks/results/full-seven-library/2026-11-30-regression",
   "formal_archives": [
     {
-      "file": "seven-library-cjdoc-078-batch1.tar.gz",
-      "root": "seven-library-cjdoc-078-batch1"
+      "file": "seven-library-regression-batch1.tar.gz",
+      "root": "seven-library-regression-batch1"
     },
     {
-      "file": "seven-library-cjdoc-078-batch2.tar.gz",
-      "root": "seven-library-cjdoc-078-batch2"
+      "file": "seven-library-regression-batch2.tar.gz",
+      "root": "seven-library-regression-batch2"
     }
   ],
   "harness_archive": {
-    "file": "seven-library-cjdoc-078-harness.tar.gz",
-    "root": "seven-library-cjdoc-078-harness"
+    "file": "seven-library-regression-harness.tar.gz",
+    "root": "seven-library-regression-harness"
   },
-  "measured_commit": "a2ac5f13df79608920b744cf65831e666b0eb9e6",
-  "product_source_sha256": "62ad28d25a179424f3d0a5a56fb1daf8ba6de0a748b5a269d2d241548062379a",
-  "result_doc": "docs/performance/results/2026-11-18-cjdoc-078-seven-library.md",
+  "measured_commit": "d8fdc9e7ca42b4f5be261072cf03a993871d8ce6",
+  "product_source_sha256": "94f8304af867674d57efbf2af5e32155bf3b92d858ed5ae3d6c069997d129ad7",
+  "result_doc": "docs/performance/results/2026-11-30-regression-seven-library.md",
   "schema_version": 3
 }

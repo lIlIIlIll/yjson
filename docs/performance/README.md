@@ -5,10 +5,10 @@
 
 ## 当前候选状态
 
-cjdoc 0.7.8 候选 `a2ac5f1` 使用 STS `1.2.0`，宏固定为 `78c7e32`。
-七库两批各 770 个单元；第一批 9/10、第二批 8/10 workload 满足七库全部 `CV <= 5%`。
-两项 Deep Nested 解码对照通过；完整 Pure 发布门禁未通过，不能把七库结果视为发布资格。
-测量条件、统计和原始样本见[本轮七库报告](results/2026-11-18-cjdoc-078-seven-library.md)。
+合并候选 `d8fdc9e` 使用 STS `1.2.0`，宏固定为 `78c7e32`。
+七库两批各 770 个单元；第一批 9/10、第二批 10/10 用例满足七库全部 `CV <= 5%`。
+完整 Pure 发布门禁通过。另以当时 `main` 为基线验证了两项 Deep Nested 解码。
+结果只适用于已测输入，不表示已经取得发布资格。
 
 发布前至少完成以下检查：
 
@@ -28,13 +28,14 @@ cjdoc 0.7.8 候选 `a2ac5f1` 使用 STS `1.2.0`，宏固定为 `78c7e32`。
 
 当前证据分开阅读：
 
-- [本轮七库](results/2026-11-18-cjdoc-078-seven-library.md)：两批全部 1540 个单元，保留噪声行和输入身份。
-- [0.2.0 发布候选记录](../../release/0.2.0/evidence.md)：既有发布资格与剩余门禁，不随本次修复改写为发布通过。
+- [本轮七库及 Pure](results/2026-11-30-regression-seven-library.md)：七库两批共 1540 个单元，另附 Pure 门禁和 Deep Nested 对照。
+- [0.2.0 发布候选记录](../../release/0.2.0/evidence.md)：既有发布资格与剩余门禁。
 
 ## 历史证据
 
 以下页面记录了旧版本或开发快照的结果，可用来查看历史数据或选择测试基线：
 
+- [2026-11-18 cjdoc 0.7.8 单独候选](results/2026-11-18-cjdoc-078-seven-library.md)：保留原始测量和 Pure 门禁失败记录。
 - [2026-11-03 Issue #9 契约候选](results/2026-11-03-issue-9-contracts-seven-library.md)与其 [Pure 报告](results/2026-11-03-issue-9-contracts-pure.md)：原测量与失败记录按原身份保留。
 - [2026-10-30 Issue #15 契约候选](results/2026-10-30-issue-15-contracts-seven-library.md)与其 [Pure 报告](results/2026-10-30-issue-15-contracts-pure.md)：原测量、失败与输入身份保持不变。
 - [2026-10-30 API 注释候选](results/2026-10-30-api-contracts-seven-library.md)与其 [Pure 报告](results/2026-10-30-api-contracts-pure.md)：原源码、测量和 strict 记录保留。
