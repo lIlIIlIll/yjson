@@ -105,6 +105,10 @@ def _first_line(output: str) -> str:
 
 def validate_toolchain_policy(config: dict, cjc_output: str, cjpm_output: str) -> str:
     """Validate the installed toolchain versions against the pinned STS version."""
+    if os.environ.get("YJSON_CI_SDK_ROOT"):
+        raise CjdocQualificationError(
+            "cjdoc qualification requires its own pinned STS SDK, not the product CI nightly"
+        )
     expected = _pinned_sdk_version(config)
     cjc_match = CJC_STS.fullmatch(_first_line(cjc_output))
     if cjc_match is None:
