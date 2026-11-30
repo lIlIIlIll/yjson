@@ -293,42 +293,40 @@ internal class HashMapJsonCodec<T> <: GeneratedCodecV1<HashMap<String, T>> &
                 return HashMap<String, T>()
             }
             let result = HashMap<String, T>(cursor.suggestRawObjectCapacity())
-            var first = true
-            let firstName = cursor.readRawName(true)
-            context.pushField(firstName)
-            try {
-                let decodedFirst = match (cursorReadInner) {
-                    case Some(fast) => fast.readFastWithCursor(reader, cursor)
-                    case None => fastInner.readFast(reader)
-                }
-                match (result.add(firstName, decodedFirst)) {
-                    case Some(_) =>
-                        throw JsonException("Duplicate object key '${firstName}'", code: "duplicate_key",
-                            path: context.currentPath())
-                    case None => ()
-                }
-                first = false
-                while (cursor.hasRawObjectField(first)) {
-                    let name = cursor.readRawName(first)
-                    context.updateLastField(name)
-                    let decoded = match (cursorReadInner) {
-                        case Some(fast) => fast.readFastWithCursor(reader, cursor)
-                        case None => fastInner.readFast(reader)
-                    }
-                    match (result.add(name, decoded)) {
-                        case Some(_) =>
-                            throw JsonException("Duplicate object key '${name}'", code: "duplicate_key",
-                                path: context.currentPath())
-                        case None => ()
-                    }
-                }
-            } finally {
-                context.popPath()
-            }
+            readCursorEntries(reader, cursor, context, result)
             cursor.endRawObject()
             return result
         } finally {
             context.leaveValue()
+        }
+    }
+
+    private func readCursorEntries(reader: GeneratedSupportV1Reader, cursor: GeneratedSupportV1ReadCursor,
+        context: GeneratedReadStateV1, result: HashMap<String, T>): Unit {
+        var name = cursor.readRawName(true)
+        // 首字段占一个路径槽，后续字段只更新栈顶；本循环在异常时也负责弹栈。
+        context.pushField(name)
+        try {
+            while (true) {
+                // 先解码值，再检查重复键，保证坏值的解析错误优先。
+                let decoded = match (cursorReadInner) {
+                    case Some(fast) => fast.readFastWithCursor(reader, cursor)
+                    case None => fastInner.readFast(reader)
+                }
+                match (result.add(name, decoded)) {
+                    case Some(_) =>
+                        throw JsonException("Duplicate object key '${name}'", code: "duplicate_key",
+                            path: context.currentPath())
+                    case None => ()
+                }
+                if (!cursor.hasRawObjectField(false)) {
+                    break
+                }
+                name = cursor.readRawName(false)
+                context.updateLastField(name)
+            }
+        } finally {
+            context.popPath()
         }
     }
 }

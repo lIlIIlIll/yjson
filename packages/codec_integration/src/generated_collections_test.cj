@@ -370,6 +370,24 @@ class GeneratedCollectionConsumerTest {
     }
 
     @TestCase
+    func optionalMapValuesDecodeBeforeEscapedDuplicateKeysAreRejected(): Unit {
+        let codec = JsonCodecs.stringMap(JsonCodecs.option(JsonCodecs.int64))
+        let duplicate = "{\"a/~\":1,\"a\\u002f~\":2}"
+        let error = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: codec))
+        @Expect(error.code, "duplicate_key")
+        @Expect(error.path, "/a~1~0")
+
+        let options = JsonReadOptions(duplicateKeyPolicy: JsonDuplicateKeyPolicy.LastWins)
+        let decoded = YJson.fromJson(duplicate, codec: codec, options: options)
+        @Assert(decoded.size, 1)
+        @Expect(decoded["a/~"].getOrThrow(), 2)
+
+        let badValue = "{\"a/~\":1,\"a\\u002f~\":\"bad\"}"
+        let parseError = @AssertThrows[JsonException](YJson.fromJson(badValue, codec: codec))
+        @Expect(parseError.code, "parse_error")
+    }
+
+    @TestCase
     func stringArrayFieldUsesDefaultCompactWriterAndRoundTrips(): Unit {
         let value = ExternalStringArrayEnvelope(["alpha", "仓颉", "quote\""])
         let compact = YJson.toJson(value)
