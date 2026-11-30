@@ -72,7 +72,7 @@ PY
 
 run_root_tests() {
     if [[ -n "${YJSON_CI_SDK_ROOT:-}" ]]; then
-        python3 "$repo/scripts/cangjie_ci_sdk.py" --test-root "${1:-all}"
+        python3 "$repo/scripts/cangjie_ci_sdk.py" --test-root "${1:-all}" "${@:2}"
     elif [[ $# -eq 0 ]]; then
         cjpm test --no-color
     else
@@ -287,8 +287,12 @@ case "$job" in
             --modules-root "$modules" --only algorithms --only schema-formats \
             "${override_args[@]}"
         ;;
-    registry-rehearsal)
+    registry-rehearsal|registry-candidate-root)
         require_cangjie
+        case "$job:$mode" in
+            registry-rehearsal:|registry-rehearsal:artifacts|registry-candidate-root:) ;;
+            *) echo "unknown $job phase: $mode" >&2; exit 2 ;;
+        esac
         if [[ ! -e "$repo/.git" && \
                 -f "$repo/release/candidate-provenance.json" ]]; then
             candidate="$repo"
@@ -296,11 +300,20 @@ case "$job" in
             candidate="$modules/release-candidate"
             python3 "$repo/scripts/release_temp_tree.py" "$candidate" --enforce-clean
         fi
-        diagnostic="$modules/release-candidate-diagnostic"
-        cp -a "$candidate" "$diagnostic"
-        PYTHONDONTWRITEBYTECODE=1 \
-            python3 "$diagnostic/scripts/check_api_inventory.py"
-        run_with_dependency_override "$diagnostic" run_root_tests
+        if [[ "$mode" != artifacts ]]; then
+            diagnostic="$modules/release-candidate-diagnostic"
+            cp -a "$candidate" "$diagnostic"
+            PYTHONDONTWRITEBYTECODE=1 \
+                python3 "$diagnostic/scripts/check_api_inventory.py"
+            if [[ "$job" == registry-candidate-root ]]; then
+                echo 'Compile the complete optimized root tests from the clean source candidate'
+                run_with_dependency_override "$diagnostic" run_root_tests build --serial-test-build
+                echo 'Run the staged root test executable without rebuilding'
+                run_with_dependency_override "$diagnostic" run_root_tests run
+                exit
+            fi
+            run_with_dependency_override "$diagnostic" run_root_tests
+        fi
         rehearsal="$modules/registry-rehearsal"
         registry_args=()
         if [[ -n "${YJSON_CI_DEPENDENCY_OVERRIDE:-}" ]]; then
@@ -368,7 +381,7 @@ PY
         "$repo/scripts/release_yyjson_colink_check.sh"
         ;;
     *)
-        echo 'usage: scripts/ci_job.sh {stream-docs|perf-evidence-drift [strict|integrity-only]|api-inventory|cjdoc-qualification|api-docs|runtime-freeze|core|pure-platform|standards-conformance|schema-formats-conformance|performance-comparison|examples|macro-consumer|algorithms-consumer|registry-rehearsal|custom-native|yyjson-native|native-clang|native-gcc|sanitizer|fuzz-short|fuzz-extended|yyjson-colink}' >&2
+        echo 'usage: scripts/ci_job.sh {stream-docs|perf-evidence-drift [strict|integrity-only]|api-inventory|cjdoc-qualification|api-docs|runtime-freeze|core|pure-platform|standards-conformance|schema-formats-conformance|performance-comparison|examples|macro-consumer|algorithms-consumer|registry-candidate-root|registry-rehearsal [artifacts]|custom-native|yyjson-native|native-clang|native-gcc|sanitizer|fuzz-short|fuzz-extended|yyjson-colink}' >&2
         exit 2
         ;;
 esac
