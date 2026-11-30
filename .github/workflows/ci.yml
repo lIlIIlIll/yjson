@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       cangjie_version:
-        description: Pinned Cangjie STS version for release qualification (currently 1.2.0)
+        description: Exact pinned nightly for product CI (optional assertion)
         required: false
         type: string
 
@@ -94,42 +94,41 @@ jobs:
         run: scripts/ci_job.sh stream-docs
 
   sts:
-    name: Cangjie STS (pinned)
+    name: Cangjie SDK pins
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.value }}
       resolution: ${{ steps.version.outputs.resolution }}
+      nightly: ${{ steps.version.outputs.nightly }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           clean: true
           submodules: recursive
-      - name: Test STS and candidate wiring
+      - name: Test fixed SDK policy and candidate wiring
         run: |
           python3 scripts/test_validate_cangjie_sts.py
-      - name: Export shared STS version
+      - name: Resolve the pinned nightly and release STS versions
         id: version
         env:
           REQUESTED_VERSION: ${{ inputs.cangjie_version }}
         run: |
+          value=$(python3 scripts/validate_cangjie_sts.py --print-pinned-version)
+          nightly=$(python3 scripts/cangjie_ci_sdk.py --print-pinned-version)
+          resolution=pinned-sts
           if [[ -n "$REQUESTED_VERSION" ]]; then
-            value=$(python3 scripts/validate_cangjie_sts.py \
-              --validate-version "$REQUESTED_VERSION")
-            resolution=workflow-dispatch-exact
-          else
-            value=$(python3 scripts/validate_cangjie_sts.py --print-pinned-version)
-            python3 scripts/validate_cangjie_sts.py \
-              --validate-version "$value" >/dev/null
-            resolution=pinned-sts
+            python3 scripts/cangjie_ci_sdk.py --validate-version "$REQUESTED_VERSION" >/dev/null
           fi
+          echo "nightly=$nightly" >> "$GITHUB_OUTPUT"
           echo "value=$value" >> "$GITHUB_OUTPUT"
           echo "resolution=$resolution" >> "$GITHUB_OUTPUT"
           echo "resolved_cangjie_version=$value resolution=$resolution"
           {
-            echo '### Cangjie STS selection'
+            echo '### Cangjie SDK selection'
             echo
             echo "- Version: \`$value\`"
+            echo "- Product CI nightly: \`$nightly\`"
             echo "- Resolution: \`$resolution\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -167,7 +166,8 @@ jobs:
         with:
           clean: true
           submodules: recursive
-      - name: Setup Cangjie
+      - name: Setup the frozen cjdoc build SDK
+        if: matrix.gate == 'cjdoc-qualification'
         uses: Zxilly/setup-cangjie@91463316b1c359f216c2ac49e35900f9341c1571
         with:
           channel: sts
@@ -199,7 +199,8 @@ jobs:
           echo '610a38a5e59192063f5f581ce0c3c1869971c458ea11b58dfe00d1c8269e255d  /tmp/yyjson-0.11.1.tar.gz' | sha256sum -c -
           mkdir -p /tmp/yjson-yyjson-second
           tar -xzf /tmp/yyjson-0.11.1.tar.gz -C /tmp/yjson-yyjson-second
-      - name: Record toolchain
+      - name: Record the frozen cjdoc build SDK
+        if: matrix.gate == 'cjdoc-qualification'
         run: |
           echo "resolved_cangjie_version=${{ needs.sts.outputs.version }} resolution=${{ needs.sts.outputs.resolution }}"
           echo "runner_image=${ImageOS:-unknown} runner_image_version=${ImageVersion:-unknown}"
@@ -217,9 +218,15 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
               output.write("CANGJIE_STDX_PATH=" + stdx.as_posix() + "\n")
           PY_STDX
+      - name: Install the pinned nightly for product gates
+        if: matrix.gate != 'cjdoc-qualification'
+        env:
+          EXPECTED_NIGHTLY: ${{ needs.sts.outputs.nightly }}
+        run: |
+          python3 scripts/cangjie_ci_sdk.py --validate-version "$EXPECTED_NIGHTLY"
+          python3 scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"
       - name: Run gate
         env:
-          YJSON_RESOLVED_CANGJIE: ${{ needs.sts.outputs.version }}
           YJSON_SECOND_YYJSON_ROOT: ${{ matrix.gate == 'yyjson-colink' && '/tmp/yjson-yyjson-second/yyjson-0.11.1' || '' }}
           YJSON_STANDARDS_OFFLINE: ${{ contains(fromJSON('["standards-conformance","schema-formats-conformance"]'), matrix.gate) && '1' || '' }}
           YJSON_CI_DEPENDENCY_OVERRIDE: ${{ matrix.optimization }}
@@ -239,7 +246,7 @@ jobs:
           }
           trap cleanup_root_swap EXIT
           if [[ "${{ matrix.gate }}" == core || "${{ matrix.gate }}" == registry-rehearsal ]]; then
-            # Full STS root test builds peak above 21 GiB.
+            # Keep headroom for full optimized root test builds.
             # Keep full -O2; provision overflow only on these ephemeral runners.
             swap_file=$(mktemp "$RUNNER_TEMP/yjson-o2-swap.XXXXXX")
             sudo chown root:root "$swap_file"
@@ -272,31 +279,12 @@ jobs:
         with:
           clean: true
           submodules: recursive
-      - name: Setup Cangjie
-        uses: Zxilly/setup-cangjie@91463316b1c359f216c2ac49e35900f9341c1571
-        with:
-          channel: sts
-          version: ${{ needs.sts.outputs.version }}
-          cjv-version: v0.5.0
-          components: stdx
-      - name: Record toolchain
+      - name: Install the pinned nightly for Pure tests
+        env:
+          EXPECTED_NIGHTLY: ${{ needs.sts.outputs.nightly }}
         run: |
-          echo "resolved_cangjie_version=${{ needs.sts.outputs.version }} resolution=${{ needs.sts.outputs.resolution }}"
-          echo "runner_image=${ImageOS:-unknown} runner_image_version=${ImageVersion:-unknown}"
-          cjc -v
-          cjpm --version
-          python3 scripts/validate_cangjie_sts.py --check-installed \
-            --record-installation "$RUNNER_TEMP/cangjie-installation.json"
-          cat "$RUNNER_TEMP/cangjie-installation.json"
-          python3 - <<'PY_STDX'
-          import os
-          import pathlib
-          stdx = pathlib.Path(os.environ["CANGJIE_STDX_PATH_DYNAMIC"]) / "stdx"
-          if not stdx.is_dir():
-              raise SystemExit("installed stdx dynamic directory is missing")
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
-              output.write("CANGJIE_STDX_PATH=" + stdx.as_posix() + "\n")
-          PY_STDX
+          python3 scripts/cangjie_ci_sdk.py --validate-version "$EXPECTED_NIGHTLY"
+          python3 scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"
       - name: Run Pure package gates
         env:
           YJSON_CI_DEPENDENCY_OVERRIDE: ${{ matrix.optimization }}
@@ -376,7 +364,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-15]
+        os: [ubuntu-24.04, windows-2022, macos-15]
     defaults:
       run:
         shell: bash
@@ -385,29 +373,17 @@ jobs:
         with:
           clean: true
           submodules: recursive
-      - name: Setup Cangjie
-        uses: Zxilly/setup-cangjie@91463316b1c359f216c2ac49e35900f9341c1571
-        with:
-          channel: sts
-          version: ${{ needs.sts.outputs.version }}
-          cjv-version: v0.5.0
-          components: stdx
-      - name: Record actual platform toolchain
+      - name: Install the pinned nightly for documentation consumers
+        env:
+          EXPECTED_NIGHTLY: ${{ needs.sts.outputs.nightly }}
         run: |
-          echo "resolved_cangjie_version=${{ needs.sts.outputs.version }} resolution=${{ needs.sts.outputs.resolution }}"
-          cjc -v
-          cjpm --version
-          python3 scripts/validate_cangjie_sts.py --check-installed \
-            --record-installation "$RUNNER_TEMP/cangjie-installation.json"
-          python3 - <<'PY_STDX'
-          import os
-          import pathlib
-          stdx = pathlib.Path(os.environ["CANGJIE_STDX_PATH_DYNAMIC"]) / "stdx"
-          if not stdx.is_dir():
-              raise SystemExit("installed stdx dynamic directory is missing")
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
-              output.write("CANGJIE_STDX_PATH=" + stdx.as_posix() + "\n")
-          PY_STDX
+          python3 scripts/cangjie_ci_sdk.py --validate-version "$EXPECTED_NIGHTLY"
+          python3 scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"
+      - name: Install Linux native example prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang gcc libidn2-dev
       - name: Download the qualified Linux documentation and frozen sources
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -481,31 +457,12 @@ jobs:
           clean: true
           fetch-depth: 0
           submodules: recursive
-      - name: Setup Cangjie
-        uses: Zxilly/setup-cangjie@91463316b1c359f216c2ac49e35900f9341c1571
-        with:
-          channel: sts
-          version: ${{ needs.sts.outputs.version }}
-          cjv-version: v0.5.0
-          components: stdx
-      - name: Record toolchain
+      - name: Install the pinned nightly for coverage
+        env:
+          EXPECTED_NIGHTLY: ${{ needs.sts.outputs.nightly }}
         run: |
-          echo "resolved_cangjie_version=${{ needs.sts.outputs.version }} resolution=${{ needs.sts.outputs.resolution }}"
-          echo "runner_image=${ImageOS:-unknown} runner_image_version=${ImageVersion:-unknown}"
-          cjc -v
-          cjpm --version
-          python3 scripts/validate_cangjie_sts.py --check-installed \
-            --record-installation "$RUNNER_TEMP/cangjie-installation.json"
-          cat "$RUNNER_TEMP/cangjie-installation.json"
-          python3 - <<'PY_STDX'
-          import os
-          import pathlib
-          stdx = pathlib.Path(os.environ["CANGJIE_STDX_PATH_DYNAMIC"]) / "stdx"
-          if not stdx.is_dir():
-              raise SystemExit("installed stdx dynamic directory is missing")
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
-              output.write("CANGJIE_STDX_PATH=" + stdx.as_posix() + "\n")
-          PY_STDX
+          python3 scripts/cangjie_ci_sdk.py --validate-version "$EXPECTED_NIGHTLY"
+          python3 scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"
       - name: Generate cjcov and LCOV reports
         run: scripts/coverage.sh
       - name: Detect established coverage baseline

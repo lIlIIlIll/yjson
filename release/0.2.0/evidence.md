@@ -4,6 +4,12 @@
 需求、实际检查结果和剩余缺口统一记录在[实施记录](../../docs/implementation/cjdoc-020.md)。
 本页固定输入身份，不把尚未执行的检查写成通过。
 
+## 托管产品 CI 工具链变更
+
+产品 CI 迁移到 [nightly `1.3.0-alpha.20261129001031`](https://gitcode.com/Cangjie/nightly_build/releases/tag/1.3.0-alpha.20261129001031)；
+[统一配置](../cjdoc-tool.toml)固定 Linux x64、Windows x64、macOS arm64 对应的 SDK 和 stdx 摘要。
+本变更不替换 STS `1.2.0` 的发布、cjdoc 构建和性能证据；nightly 的托管结果按对应提交记录。
+
 ## 工具链与已验收源码快照
 
 本节记录 `e0db001` 的已验收部署快照，原件保留在对应工作流 artifact。

@@ -13,7 +13,11 @@ trap 'rm -rf "$modules"' EXIT
 require_cangjie() {
     command -v cjc >/dev/null || { echo 'cjc is required on the CI runner' >&2; exit 2; }
     command -v cjpm >/dev/null || { echo 'cjpm is required on the CI runner' >&2; exit 2; }
-    python3 "$repo/scripts/validate_cangjie_sts.py" --check-installed >/dev/null
+    if [[ -n "${YJSON_CI_SDK_ROOT:-}" ]]; then
+        python3 "$repo/scripts/cangjie_ci_sdk.py" --check-installed >/dev/null
+    else
+        python3 "$repo/scripts/validate_cangjie_sts.py" --check-installed >/dev/null
+    fi
 }
 
 dependency_override_args() {

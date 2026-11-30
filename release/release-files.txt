@@ -191,6 +191,7 @@ scripts/ci_fresh_checkout.sh
 scripts/release_registry_rehearsal.py
 scripts/validate_cangjie_sts.py
 scripts/test_validate_cangjie_sts.py
+scripts/cangjie_ci_sdk.py
 scripts/test_ci_candidate_wiring.py
 scripts/test_json_pure_perf_compare.py
 scripts/test_benchmark_pure_direct.py

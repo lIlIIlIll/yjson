@@ -65,7 +65,9 @@ def _safe_relative(config: dict, name: str) -> pathlib.PurePosixPath:
 
 
 def validate_toolchain_policy(config: dict, cjc_output: str, cjpm_output: str) -> str:
-    """Validate one exact installed toolchain against the STS policy."""
+    """Validate the frozen cjdoc build toolchain, not the product CI nightly."""
+    if os.environ.get("YJSON_CI_SDK_ROOT"):
+        raise CjdocQualificationError("cjdoc qualification requires its own pinned STS SDK, not the product CI nightly")
     if config.get("cjc_channel") != "sts":
         raise CjdocQualificationError("qualified cjdoc must use the STS Cangjie channel")
     expected_cjc_version = config.get("cjc_version")

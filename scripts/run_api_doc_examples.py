@@ -19,6 +19,7 @@ import time
 sys.dont_write_bytecode = True
 
 from check_api_documentation import ROOT, declaration_key, doc_ir_digest, example_tags, visible_declarations
+from cangjie_ci_sdk import identity as ci_sdk_identity
 from release_graph import load_release_graph
 from generate_api_docs import sdk_identity, source_identity, freeze_sources, verify_frozen_sources, sha256_file
 
@@ -275,7 +276,7 @@ def _run_examples(site: pathlib.Path, *, contract_path: pathlib.Path | None,
     report.update(qualificationStatus=manifest.get('qualificationStatus', 'development-only'),
                   docIrSha256=doc_ir_digest(document), sourceSha256=manifest['source']['sha256'],
                   contractSha256=contract_sha, stage='sdk')
-    installed = sdk_identity()
+    installed = ci_sdk_identity() if 'YJSON_CI_SDK_ROOT' in os.environ else sdk_identity()
     sdk = {'cjcVersion': installed['version'], 'cjcOutput': installed['cjcVersion'],
            'cjpmOutput': installed['cjpmVersion'], 'cjcSha256': installed['binarySha256']['cjc'],
            'installation': installed}

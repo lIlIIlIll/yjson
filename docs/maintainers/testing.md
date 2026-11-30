@@ -38,21 +38,21 @@ python3 scripts/test_generate_api_docs.py
 
 ## 工具链选择
 
-产品、宏、示例、文档与托管 CI 固定使用 Cangjie STS `1.2.0` 及匹配的 stdx。
-SDK 精确版本由 `release/cjdoc-tool.toml` 提供，所有 Cangjie 任务使用 `sts` job 的同一解析结果。
-`workflow_dispatch` 只接受与该固定版本一致的输入。单独运行产品 gate 时也校验实际编译器
-和包管理器，拒绝 daily、旧 SDK 或版本不一致的环境。
-cjdoc 从固定源码版本构建，但编译时使用同一个 STS SDK；验证证据
-记录实际 `cjc` 和 `cjpm` 输出，并拒绝与统一版本不一致的编译器。
+GitHub 产品 CI 固定使用 [nightly `1.3.0-alpha.20261129001031`](https://gitcode.com/Cangjie/nightly_build/releases/tag/1.3.0-alpha.20261129001031)
+与同批 stdx。`release/cjdoc-tool.toml` 的 `[ci_sdk]` 保存编译器、包管理器版本和三平台的
+SDK、stdx 归档 SHA-256。`workflow_dispatch` 的输入只能确认此固定版本，不能选 `latest`。
+`scripts/cangjie_ci_sdk.py` 校验归档后才安装并导出环境，产品门禁还检查实际执行的工具。
+
+正式发布、历史性能对照和 cjdoc 资格仍使用既定 STS `1.2.0`。Linux 文档生成与离线参考
+保留该工具链的绑定检查；同一 Doc IR 的消费者另在 Linux、Windows 和 macOS 使用 nightly。
+默认本地发布路径不会接受 nightly，CI 结果不代替 STS 发布证据。
 
 Linux 测试矩阵和 Windows/macOS Pure 矩阵均显式使用 `-O2`，不自动降级为 `-O1`。
-STS `1.2.0` 的本地 Linux 构建、算法、Native 和格式验证已经执行 `-O2` 检查；这些结果
-不代表托管三平台通过。各平台仍须保留实际 CI 的命令、优化级别、退出码及首次失败记录，
-未执行的托管验证记为 `NOT RUN`。显式优化级别覆盖只用于单独诊断，不改变发布资格要求。
+各平台须记录实际工具链、命令、退出码和首次失败；本地结果不代表托管三平台通过。
+显式优化级别覆盖只用于单独诊断，不改变发布资格要求。
 
-Linux 托管 `core` 和 `registry-rehearsal` 在根包资格检查期间使用额外的 16 GiB 临时 swap，
-容纳 STS `1.2.0` 根包测试编译的内存峰值。工作流只创建和清理本 job 的
-swap 文件，不改已有 swap、`-O2`、优化 pass 或测试集合；准备失败仍使 gate 失败。
+Linux 托管 `core` 和 `registry-rehearsal` 保留 16 GiB 临时 swap，以应对完整根包编译的内存峰值。
+工作流只清理本 job 创建的 swap 文件，不改已有 swap、`-O2`、优化 pass 或测试集合。
 本地执行 `scripts/ci_job.sh` 不会调整宿主机 swap。
 托管 `core` 与 `registry-rehearsal` 的 job 时限为 90 分钟，供根包编译、测试及 swap 清理完成；
 `registry-rehearsal` 还须依次完成九包构建与 registry 消费验证。
@@ -90,8 +90,8 @@ Linux x86_64 的 `tests` 矩阵包含：
 - `custom-native`、`yyjson-native`、Clang/GCC、sanitizer、short fuzz、yyjson co-link。
 
 `pure-platforms` 在 Windows Server 2022 x64 和 macOS 15 arm64 上运行核心包与算法的 Pure 检查，
-不构建 Native 包。`api-doc-examples-pure` 在同一对平台运行适用的文档示例。`api-docs` 生成
-Pages 产物；只有推送到 `main` 后才部署。
+不构建 Native 包。`api-doc-examples-pure` 在 Linux、Windows 与 macOS 用 nightly 执行各平台适用的
+示例。`api-docs` 保留 STS 文档资格并生成 Pages 产物；只有推送到 `main` 后才部署。
 `coverage`、七库性能证据检查和流性能证据检查各自独立运行。
 
 `generated-change-risk` 是独立的源码变更检查。PR 或推送修改
