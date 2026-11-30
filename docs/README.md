@@ -30,32 +30,40 @@
 ## API 参考
 
 API 参考从九包发布图和源码注释生成。候选要求统一搜索、指南导航和跨包链接，并交付
-HTML、Markdown、Doc IR v16、质量报告与完整 Agent 离线包。生成前启用 STS `1.2.0`
+HTML、Markdown、Doc IR v18、质量报告与完整 Agent 离线包。生成前启用 STS `1.2.0`
 及匹配的 stdx，在磁盘上创建任务目录：
 
 ```terminal
+t="$HOME/.cjv/toolchains/sts-1.2.0"
+source "$t/envsetup.sh"
+export CANGJIE_SDK_ROOT="$t" CANGJIE_HOME="$t"
+export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.0/dynamic/stdx"
+export PATH="$t/bin:$t/tools/bin:$PATH"
+ulimit -s 131072
+python3 scripts/validate_cangjie_sts.py --check-installed
+
 install -d -m 0700 "$HOME/.cache/agent-tmp"
 findmnt -T "$HOME/.cache/agent-tmp"
 df -h "$HOME/.cache/agent-tmp"
 doc_task=$(mktemp -d -p "$HOME/.cache/agent-tmp" yjson-docs.XXXXXX)
 export TMPDIR="$doc_task" TMP="$doc_task" TEMP="$doc_task"
-scripts/codex_cangjie_env python3 scripts/validate_cangjie_sts.py --check-installed
-cjdoc_path=$(scripts/codex_cangjie_env python3 scripts/prepare_cjdoc.py \
-  --cache-dir "$doc_task/cjdoc")
-scripts/codex_cangjie_env python3 scripts/generate_api_docs.py \
-  --cjdoc "$cjdoc_path" \
-  --output "$doc_task/site"
-scripts/codex_cangjie_env python3 scripts/run_api_doc_examples.py "$doc_task/site"
+cjdoc_path=$(python3 scripts/prepare_cjdoc.py --cache-dir "$doc_task/cjdoc")
+python3 scripts/check_cjdoc_qualification.py --binary "$cjdoc_path"
+python3 scripts/generate_api_docs.py --cjdoc "$cjdoc_path" --output "$doc_task/site"
+python3 scripts/run_api_doc_examples.py "$doc_task/site"
 python3 scripts/check_api_documentation.py "$doc_task/site"
 ```
 
-`--output` 指定的目录必须不存在。脚本会校验工具来源、版本和校验和，再检查生成结果中的
-包信息、Doc IR 格式、错误和不支持的声明。随后执行真实消费方示例，完整检查通过后生成
-离线下载包。站点入口为输出根部的 `index.html`。
+`--output` 指定的目录必须不存在。`prepare_cjdoc.py` 安装官方发行资产并核对归档摘要、
+包内 33 个文件清单、发行候选收据和二进制摘要，`--version` 输出 `cjdoc 0.7.8`；生成脚本
+先运行 `cjdoc check`，再检查包信息、Doc IR 格式、错误和不支持的声明。随后执行真实消费方
+示例，完整检查通过后生成离线下载包。站点入口为输出根部的 `index.html`。
 CI 上传通过检查的文档，合并到 `main` 且全部必需门禁通过后才部署 GitHub Pages。
 
-文档工具固定为 cjdoc `0.7.7`；精确源码、SDK 和构建策略见[工具配置](../release/cjdoc-tool.toml)，
-资格与交付结果见[候选实施记录](implementation/cjdoc-020.md)。
+文档工具固定为官方 cjdoc `0.7.8` 发行资产；发行标签、源码提交、归档与可执行文件摘要见
+[工具配置](../release/cjdoc-tool.toml)，资格与交付结果见[候选实施记录](implementation/cjdoc-020.md)。
+workspace 用 `[coverage]` 固定符号、参数和返回说明各 100% 的原生门槛，并用封闭 `@tag`
+词表与 `[docs.packages.<pkg>]` 包概述组织导航；规则见[API 文档维护指南](maintainers/api-documentation.md)。
 `0.2.0` 保留四个应用宏：`@Json`、`@JsonCodec`、`@JsonUsing` 和 `@JsonSubtype`。
 `@JsonValue` 已批准删除，旧调用迁到 `@Json`。字段上的 `@JsonAlias` 读取别名保留。
 

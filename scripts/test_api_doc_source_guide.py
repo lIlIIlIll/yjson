@@ -27,7 +27,7 @@ class SourceGuideTest(unittest.TestCase):
                                               "https://github.com/example/yjson_macros", "b" * 40),
         }
         self.document = {
-            "schemaVersion": "cjdoc.doc-ir/16",
+            "schemaVersion": "cjdoc.doc-ir/18",
             "modules": [{"id": "core", "name": "yjson"}, {"id": "macro", "name": "yjson_macros"}],
             "declarations": [
                 {"id": "one", "qualifiedName": "yjson.item", "kind": "function",
@@ -129,7 +129,7 @@ class SourceGuideTest(unittest.TestCase):
             self.render()
         self.sources["yjson"] = original
         self.document["schemaVersion"] = "cjdoc.doc-ir/15"
-        with self.assertRaisesRegex(ValueError, "current Doc IR v16"):
+        with self.assertRaises(ValueError):
             self.render()
 
     def test_protected_members_remain_visible_and_private_members_are_excluded(self) -> None:

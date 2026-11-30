@@ -8,6 +8,7 @@ import hashlib
 import json
 import pathlib
 import re
+import subprocess
 import sys
 import zipfile
 import posixpath
@@ -83,10 +84,11 @@ def has_bound_parameter_documentation(declaration: dict, parameter: dict) -> boo
 
 def validate(document: dict, contract: dict, execution: dict | None = None, *,
              expected_source_sha256: str | None = None, expected_sdk: dict | None = None,
+             expected_cjc_version: str | None = None,
              expected_contract_sha256: str | None = None,
              require_examples: bool = True, quality: dict | None = None) -> dict:
-    if document.get('schemaVersion') != 'cjdoc.doc-ir/16':
-        raise ValueError('documentation gate requires cjdoc Doc IR v16')
+    if document.get('schemaVersion') != 'cjdoc.doc-ir/18':
+        raise ValueError('documentation gate requires cjdoc Doc IR v18')
     if contract.get('schemaVersion') != 2 or not contract.get('declarations'):
         raise ValueError('required documentation contract must be nonempty schema 2')
     if document.get('unsupportedDeclarations') != []:
@@ -189,7 +191,8 @@ def validate(document: dict, contract: dict, execution: dict | None = None, *,
             if expected_contract_sha256 is not None and execution.get('contractSha256') != expected_contract_sha256:
                 failures.append('example execution belongs to different declaration contract')
             sdk = execution.get('sdk', {})
-            if sdk.get('cjcVersion') != contract.get('cjcVersion') or not nonempty(sdk.get('cjcSha256')):
+            version = contract.get('cjcVersion') if expected_cjc_version is None else expected_cjc_version
+            if sdk.get('cjcVersion') != version or not nonempty(sdk.get('cjcSha256')):
                 failures.append('example execution SDK identity mismatch')
             if expected_sdk is not None and sdk.get('installation') != expected_sdk:
                 failures.append('example execution SDK installation identity mismatch')
@@ -286,6 +289,8 @@ class RenderedGroupPage(HTMLParser):
         self.members: set[tuple[str, str | None]] = set()
         self.badges: list[tuple[str, str]] = []
         self._badge: tuple[str, list[str]] | None = None
+        self._badge_tag: str | None = None
+        self._badge_depth = 0
         self.feed(content)
 
     def handle_starttag(self, tag: str, attributes: list[tuple[str, str | None]]) -> None:
@@ -296,19 +301,26 @@ class RenderedGroupPage(HTMLParser):
             if role is not None:
                 self.groups.append(role)
         role = next((value for value in reversed(self.sections) if value is not None), None)
-        if tag == 'a' and 'declaration-row-link' in (attrs.get('class') or '').split():
+        if tag == 'a' and 'cj-decl-table__link' in (attrs.get('class') or '').split():
             self.rows.append((attrs.get('href') or '', role))
-        if tag == 'details' and 'data-cjdoc-member' in attrs:
+        if 'data-cjdoc-member' in attrs and 'data-member-name' in attrs:
             self.members.add((attrs.get('data-member-name') or '', role))
-        if tag == 'p' and 'data-cjdoc-declaration-group' in attrs:
+        if self._badge is not None and tag == self._badge_tag:
+            self._badge_depth += 1
+        elif tag in ('span', 'p') and 'data-cjdoc-declaration-group' in attrs:
             self._badge = (attrs['data-cjdoc-declaration-group'] or '', [])
+            self._badge_tag = tag
+            self._badge_depth = 1
 
     def handle_endtag(self, tag: str) -> None:
         if tag == 'section' and self.sections:
             self.sections.pop()
-        if tag == 'p' and self._badge is not None:
-            self.badges.append((self._badge[0], ''.join(self._badge[1]).strip()))
-            self._badge = None
+        if tag == self._badge_tag and self._badge is not None:
+            self._badge_depth -= 1
+            if self._badge_depth == 0:
+                self.badges.append((self._badge[0], ''.join(self._badge[1]).strip()))
+                self._badge = None
+                self._badge_tag = None
 
     def handle_data(self, data: str) -> None:
         if self._badge is not None:
@@ -637,6 +649,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('site', type=pathlib.Path)
     parser.add_argument('--contract', type=pathlib.Path, default=DEFAULT_CONTRACT)
+    parser.add_argument('--ci-nightly', action='store_true',
+                        help='verify execution against the installed product CI nightly and matching stdx')
     args = parser.parse_args()
     try:
         document = json.loads((args.site / 'docs.json').read_text(encoding='utf-8'))
@@ -658,8 +672,15 @@ def main() -> int:
         execution_path = args.site / 'example-execution.json'
         execution = json.loads(execution_path.read_text(encoding='utf-8')) if execution_path.exists() else None
         contract = json.loads(args.contract.read_text(encoding='utf-8'))
+        example_sdk = manifest['sdk']
+        example_version = None
+        if args.ci_nightly:
+            from cangjie_ci_sdk import identity
+            example_sdk = identity()
+            example_version = example_sdk['version']
         report = validate(document, contract, execution,
-                          expected_source_sha256=manifest['source']['sha256'], expected_sdk=manifest['sdk'],
+                          expected_source_sha256=manifest['source']['sha256'], expected_sdk=example_sdk,
+                          expected_cjc_version=example_version,
                           expected_contract_sha256=manifest['source']['files']['release/api-documentation-required.json'],
                           quality=quality)
         report['renderedGroups'] = validate_rendered_groups(args.site, document, contract)
@@ -668,7 +689,7 @@ def main() -> int:
         report['agentReading'] = reading
         (args.site / 'documentation-coverage.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         write_offline_archive(args.site)
-    except (OSError, ValueError, TypeError, AttributeError, KeyError) as error:
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.SubprocessError) as error:
         print(f'API documentation error: {error}', file=sys.stderr)
         return 1
     print(f'API documentation contract passed: {report["requiredDeclarations"]} declarations, '

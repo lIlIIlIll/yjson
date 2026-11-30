@@ -10,30 +10,43 @@ import std.math.numeric.*
  * 一次 JSON Schema 不匹配的诊断，记录实例路径、模式路径、错误码和可读消息。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public class JsonSchemaViolation {
     /**
      * 未通过验证的实例位置，使用 JSON Pointer，根位置为空字符串。
      *
+     * @return 实例侧 JSON Pointer 文本，根位置为空串。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let instancePath: String
     /**
      * 产生诊断的模式位置，根位置为 `#`。
      *
+     * @return 模式侧位置文本，根位置为 `#`。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let schemaPath: String
     /**
      * 诊断的机器可读错误码，默认 `schema_validation`。
      *
+     * @return 错误码文本，未显式指定时为 `schema_validation`。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let code: String
     /**
      * 解释不匹配原因的消息；应用逻辑应依据错误码和路径。
      *
+     * @return 不匹配原因的可读文本，用于诊断展示。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let message: String
 
@@ -56,6 +69,7 @@ public class JsonSchemaViolation {
      * schema_validation
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public init(instancePath: String, schemaPath: String, message: String,
         code!: String = "schema_validation") {
@@ -70,6 +84,7 @@ public class JsonSchemaViolation {
  * 一次完整 JSON Schema 验证的不可变结果；不匹配保存为诊断，工作预算或读取错误通过异常报告。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public class JsonSchemaResult {
     private let items: Array<JsonSchemaViolation>
@@ -90,6 +105,7 @@ public class JsonSchemaResult {
      * false
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public prop valid: Bool { get() { items.isEmpty() } }
     /**
@@ -106,6 +122,7 @@ public class JsonSchemaResult {
      * 1
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public prop size: Int64 { get() { items.size } }
     /**
@@ -122,6 +139,7 @@ public class JsonSchemaResult {
      * false
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func isEmpty(): Bool { items.isEmpty() }
     /**
@@ -140,6 +158,7 @@ public class JsonSchemaResult {
      * schema_validation
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public operator func [](index: Int64): JsonSchemaViolation { items[index] }
 
@@ -160,6 +179,7 @@ public class JsonSchemaResult {
      * schema_validation
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func violations(): Array<JsonSchemaViolation> {
         let copy = ArrayList<JsonSchemaViolation>(items.size)
@@ -174,6 +194,7 @@ private class JsonSchemaMismatchSignal <: Exception {}
  * 一个命名格式的字符串断言。实例可被多个验证器共享，且可能并发调用；实现须保持不可变或自行同步状态。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public interface JsonSchemaFormat {
     /**
@@ -195,6 +216,7 @@ public interface JsonSchemaFormat {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     func validate(value: String): Bool
 }
@@ -203,6 +225,7 @@ public interface JsonSchemaFormat {
  * 将一组相关格式安装到显式注册表的提供者；安装规则和名称冲突处理由实现决定。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public interface JsonSchemaFormatProvider {
     /**
@@ -223,6 +246,7 @@ public interface JsonSchemaFormatProvider {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     func installInto(registry: JsonSchemaFormatRegistry): Unit
 }
@@ -231,6 +255,7 @@ public interface JsonSchemaFormatProvider {
  * Assertion 模式使用的命名格式注册表；构建模式时会复制并冻结表，格式实例本身仍由调用者提供。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public class JsonSchemaFormatRegistry {
     private let formats = HashMap<String, JsonSchemaFormat>()
@@ -258,6 +283,7 @@ public class JsonSchemaFormatRegistry {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func register(name: String, format: JsonSchemaFormat, replace!: Bool = false): Unit {
         if (frozen) { throw IllegalStateException("Schema format registry is immutable") }
@@ -285,6 +311,7 @@ public class JsonSchemaFormatRegistry {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func install(provider: JsonSchemaFormatProvider): Unit { provider.installInto(this) }
 
@@ -305,6 +332,7 @@ public class JsonSchemaFormatRegistry {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func resolve(name: String): Option<JsonSchemaFormat> { formats.get(name) }
 
@@ -326,6 +354,7 @@ public class JsonSchemaFormatRegistry {
      * false
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public static func withCoreFormats(): JsonSchemaFormatRegistry {
         let registry = JsonSchemaFormatRegistry()
@@ -348,6 +377,7 @@ public class JsonSchemaFormatRegistry {
  * 模式构建期间使用的资源解析器；可以读取内存、磁盘或应用缓存，yjson 自身不执行网络 I/O。构建完成后验证器不再持有解析器。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public interface UriResolver {
     /**
@@ -371,6 +401,7 @@ public interface UriResolver {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     func resolve(uri: String): Option<JsonNode>
 }
@@ -379,6 +410,7 @@ public interface UriResolver {
  * 内存中的模式资源解析器；注册和读取均深复制，外部修改不会改变已登记的资源。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public class JsonSchemaRegistry <: UriResolver {
     private let resources = HashMap<String, JsonNode>()
@@ -405,6 +437,7 @@ public class JsonSchemaRegistry <: UriResolver {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func register(uri: String, schema: JsonNode): Unit {
         if (uri.isEmpty() || uri.contains("#")) {
@@ -436,6 +469,7 @@ public class JsonSchemaRegistry <: UriResolver {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func register(uri: String, schemaText: String): Unit { register(uri, JsonNode.parse(schemaText)) }
 
@@ -457,6 +491,7 @@ public class JsonSchemaRegistry <: UriResolver {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func resolve(uri: String): Option<JsonNode> {
         match (resources.get(uri)) {
@@ -470,6 +505,7 @@ public class JsonSchemaRegistry <: UriResolver {
  * JSON Schema 中 format 关键字的求值策略。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public enum JsonSchemaFormatMode {
     /**
@@ -490,30 +526,43 @@ public enum JsonSchemaFormatMode {
  * 模式构建与验证配置；构建模式时会分离资源和冻结格式名称映射，预算对象本身不可变。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public class JsonSchemaConfig {
     /**
      * 构建时解析外部模式资源的可选解析器；验证阶段不再调用它。
      *
+     * @return 构造时保存的解析器；`None` 表示不解析外部资源。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let resolver: Option<UriResolver>
     /**
      * format 关键字作为注解或断言的求值策略。
      *
+     * @return 构造时确定的格式求值策略。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let formatMode: JsonSchemaFormatMode
     /**
      * 可用的格式名称映射；构建模式时快照并冻结，格式实例可能被共享。
      *
+     * @return 构造时保存的格式注册表对象；构建模式时会复制其名称映射。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let formats: JsonSchemaFormatRegistry
     /**
      * 模式编译和每次验证的工作预算。
      *
+     * @return 构造时保存的预算对象，供模式编译与验证共用。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let limits: JsonSchemaLimits
 
@@ -536,6 +585,7 @@ public class JsonSchemaConfig {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public init(resolver!: Option<UriResolver> = None<UriResolver>,
         formatMode!: JsonSchemaFormatMode = JsonSchemaFormatMode.Annotation,
@@ -551,6 +601,7 @@ public class JsonSchemaConfig {
      * 默认注解模式配置，使用已冻结的核心格式注册表和默认工作预算。
      *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public static let defaults = JsonSchemaConfig(
         formats: JsonSchemaFormatRegistry.withCoreFormats().frozenCopy())
@@ -560,6 +611,7 @@ public class JsonSchemaConfig {
  * JSON Schema Draft 2020-12 的已编译快照；构建时复制模式、解析外部资源并编译正则，验证期间不再调用资源解析器。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public class JsonSchema {
     private let documentValue: JsonNode
@@ -568,13 +620,19 @@ public class JsonSchema {
     /**
      * 模式使用的方言 URI；当前构造入口接受 Draft 2020-12 的标准 URI 及其 # 形式。
      *
+     * @return 规范化保存的方言 URI 文本。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let draft: String
     /**
      * 构建后的配置快照；解析器引用已清除，格式名称映射已冻结，保留格式模式和预算。
      *
+     * @return 该模式使用的配置快照对象。
+     *
      * @group 10-application 应用 API
+     * @tag schema
      */
     public let config: JsonSchemaConfig
     let validationVocabulary: Bool
@@ -597,6 +655,7 @@ public class JsonSchema {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public prop document: JsonNode {
         get() { documentValue.deepCopy() }
@@ -621,6 +680,7 @@ public class JsonSchema {
      * false
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public init(document: JsonValueView, draft!: String = "https://json-schema.org/draft/2020-12/schema",
         config!: JsonSchemaConfig = JsonSchemaConfig.defaults) {
@@ -690,6 +750,7 @@ public class JsonSchema {
      * false
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public static func parse(text: String, config!: JsonSchemaConfig = JsonSchemaConfig.defaults): JsonSchema {
         JsonSchema(JsonNode.parse(text), config: config)
@@ -712,6 +773,7 @@ public class JsonSchema {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public static func fromValue(value: JsonValueView,
         config!: JsonSchemaConfig = JsonSchemaConfig.defaults): JsonSchema {
@@ -734,6 +796,7 @@ public class JsonSchema {
      * false
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func validator(): JsonSchemaValidator {
         JsonSchemaValidator(this)
@@ -759,6 +822,7 @@ public class JsonSchema {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func validate(instance: JsonValueView): JsonSchemaResult {
         validator().validate(instance)
@@ -784,6 +848,7 @@ public class JsonSchema {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func validate(document: JsonDocument): JsonSchemaResult {
         validator().validate(document.root())
@@ -809,6 +874,7 @@ public class JsonSchema {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func isValid(instance: JsonValueView): Bool { validator().isValid(instance) }
 
@@ -832,6 +898,7 @@ public class JsonSchema {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func isValid(document: JsonDocument): Bool { validator().isValid(document.root()) }
 
@@ -863,6 +930,7 @@ private class ValidationContext {
  * 可复用的 JSON Schema 验证器；每次调用创建独立的验证上下文，已编译模式和格式实例可以共享。
  *
  * @group 10-application 应用 API
+ * @tag schema
  */
 public class JsonSchemaValidator {
     private let schema: JsonSchema
@@ -882,6 +950,7 @@ public class JsonSchemaValidator {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public init(schema: JsonSchema) {
         this.schema = schema
@@ -907,6 +976,7 @@ public class JsonSchemaValidator {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func validate(instance: JsonValueView): JsonSchemaResult {
         JsonSchemaResult(runValidation(instance, false).toArray())
@@ -948,6 +1018,7 @@ public class JsonSchemaValidator {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func isValid(instance: JsonValueView): Bool {
         try {
@@ -978,6 +1049,7 @@ public class JsonSchemaValidator {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func validate(document: JsonDocument): JsonSchemaResult {
         validate(document.root())
@@ -1003,6 +1075,7 @@ public class JsonSchemaValidator {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag schema
      */
     public func isValid(document: JsonDocument): Bool { isValid(document.root()) }
     private func validateSchemaValue(context: ValidationContext,

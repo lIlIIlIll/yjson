@@ -9,6 +9,8 @@ import io
 import os
 import pathlib
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -107,40 +109,43 @@ class HostedWorkflowWiringTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
 
-    def test_sts_channel_and_pinned_version_are_explicit(self) -> None:
-        self.assertIn("name: Cangjie STS (pinned)", self.workflow)
-        self.assertIn("channel: sts", self.workflow)
-        self.assertIn("--print-pinned-version", self.workflow)
-        self.assertNotIn("latest_cangjie_nightly", self.workflow)
-        self.assertNotIn("channel: nightly", self.workflow)
+    def test_ci_pin_is_exact_and_independent_of_release_toolchain(self) -> None:
+        nightly = SCRIPT.with_name("cangjie_ci_sdk.py")
+        result = subprocess.run([sys.executable, str(nightly), "--print-pinned-version"],
+                                text=True, capture_output=True, check=True)
+        version = result.stdout.strip()
+        self.assertRegex(version, r"^\d+\.\d+\.\d+-alpha\.\d{14}$")
+        for invalid in ("latest", "nightly", VERSION, version + "0"):
+            with self.subTest(invalid=invalid):
+                outcome = subprocess.run([sys.executable, str(nightly), "--validate-version", invalid],
+                                         text=True, capture_output=True)
+                self.assertEqual(outcome.returncode, 2)
+                self.assertEqual(outcome.stdout, "")
+        self.assertEqual(STS.pinned_sts_version(), VERSION)
 
-    def test_all_cangjie_jobs_consume_shared_sts_resolution(self) -> None:
-        setup_count = self.workflow.count("uses: Zxilly/setup-cangjie@")
-        self.assertGreater(setup_count, 0)
-        self.assertEqual(
-            self.workflow.count("version: ${{ needs.sts.outputs.version }}"),
-            setup_count,
-        )
+    def test_product_jobs_use_nightly_without_relaxing_cjdoc_qualification(self) -> None:
         blocks = re.split(r"(?m)(?=^  [a-zA-Z0-9_-]+:\s*$)", self.workflow)
-        setup_jobs = [block for block in blocks if "uses: Zxilly/setup-cangjie@" in block]
-        self.assertEqual(len(setup_jobs), setup_count)
-        for job in setup_jobs:
-            with self.subTest(job=job.splitlines()[0]):
-                dependency = re.search(r"(?m)^    needs: (.+)$", job)
-                self.assertIsNotNone(dependency, "SDK job must depend on the shared STS resolver")
-                dependencies = dependency.group(1).strip("[]").replace(",", " ").split()
-                self.assertIn("sts", dependencies)
-                self.assertIn("version: ${{ needs.sts.outputs.version }}", job)
-        self.assertNotIn("archive-path:", self.workflow)
-        self.assertEqual(self.workflow.count("components: stdx"), setup_count)
-        self.assertEqual(self.workflow.count("cjv-version: v0.5.0"), setup_count)
-        self.assertEqual(self.workflow.count("--record-installation"), setup_count)
-        self.assertEqual(
-            self.workflow.count(
-                "resolved_cangjie_version=${{ needs.sts.outputs.version }}"
-            ),
-            setup_count,
-        )
+        jobs = {block.splitlines()[0].strip().rstrip(":"): block for block in blocks}
+        for name in ("tests", "pure-platforms", "api-docs", "api-doc-examples-pure", "coverage"):
+            with self.subTest(job=name):
+                self.assertIn("EXPECTED_NIGHTLY: ${{ needs.sts.outputs.nightly }}", jobs[name])
+                self.assertIn('scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"', jobs[name])
+        for name in ("pure-platforms", "api-doc-examples-pure", "coverage"):
+            self.assertNotIn("channel: sts", jobs[name])
+        self.assertIn("os: [windows-2022, macos-15]", jobs["api-doc-examples-pure"])
+        self.assertIn("if: matrix.gate == 'cjdoc-qualification'", jobs["tests"])
+        self.assertIn("if: matrix.gate != 'cjdoc-qualification'", jobs["tests"])
+        self.assertIn("channel: sts", jobs["api-docs"])
+        self.assertIn("version: ${{ needs.sts.outputs.version }}", jobs["api-docs"])
+        producer = jobs["api-docs"]
+        stages = [producer.index(command) for command in (
+            'scripts/ci_job.sh api-docs generate-only',
+            'scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"',
+            'scripts/run_api_doc_examples.py target/api-docs',
+            'scripts/check_api_documentation.py --ci-nightly target/api-docs',
+            'uses: actions/upload-artifact@',
+        )]
+        self.assertEqual(stages, sorted(stages))
 
 
 if __name__ == "__main__":

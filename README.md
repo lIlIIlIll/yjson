@@ -170,27 +170,26 @@ let name = document.root().member("name").getOrThrow().asString()
 
 ## 性能
 
-Issue #9 修复候选 `aa12876` 在 STS `1.2.0` 下通过完整 Pure 回退检查：24 项、528 个计时样本，
-最大候选/基线比率为 1.039888，全部不超过原有 `1.05` 门槛。
-额外对修复前 HEAD 的两项 Deep Nested 对照也通过原门槛。
-七库两批各 770 个单元，第一批 10/10、第二批 6/10 workload 满足七库全部 `CV <= 5%`；
-噪声行、C1/C2 正式失败和诊断均保留，没有第三批。计时前后核验输入身份一致。
-下表只列第二批七库均稳定的六项，单位为微秒/操作、中位数。
-仓颉测量构建使用显式 `-O2`，CHIR 函数内联保持启用；进程配置为
-`cjProcessorNum=1`、`cjHeapSize=128MB`，七库单核绑定。
+下表列出 cjdoc 0.7.8 与覆盖率回归测试合并候选第二批七库均稳定的 10 项，单位为微秒/操作、中位数。
+两批各 770 个单元，仓颉测量构建使用 `-O2`；进程配置为 `cjProcessorNum=1`、
+`cjHeapSize=128MB`，七库单核绑定。源码和 SDK 身份只适用于本批测量。
 
 | Workload | yjson | stdx.json | cangjieJSON | json4cj | cjfast_json | Jackson | fastjson2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Address encode | 0.380 | 1.042 | 0.901 | 0.997 | 0.904 | 0.176 | 0.066 |
-| Address decode | 0.214 | 1.858 | 0.562 | 1.809 | 0.690 | 0.325 | 0.070 |
-| Person encode | 1.082 | 4.034 | 5.659 | 2.230 | 3.762 | 0.574 | 0.269 |
-| Person decode | 1.634 | 7.230 | 4.946 | 6.199 | 4.723 | 1.131 | 0.418 |
-| Large Map decode | 11.976 | 55.017 | 58.603 | 50.336 | 49.665 | 5.439 | 3.943 |
-| Deep Nested encode | 20.940 | 29.834 | 51.273 | 29.016 | 26.056 | 4.469 | 2.467 |
+| Address encode | 0.381 | 1.045 | 0.904 | 1.003 | 0.912 | 0.181 | 0.067 |
+| Address decode | 0.214 | 1.791 | 0.564 | 1.795 | 0.696 | 0.320 | 0.074 |
+| Person encode | 1.065 | 4.059 | 5.645 | 2.240 | 3.743 | 0.567 | 0.268 |
+| Person decode | 1.650 | 7.216 | 4.929 | 6.218 | 4.704 | 1.129 | 0.420 |
+| Large Array encode | 18.612 | 37.830 | 80.583 | 37.683 | 34.668 | 9.189 | 4.147 |
+| Large Array decode | 36.602 | 64.633 | 43.342 | 64.686 | 44.037 | 18.969 | 5.092 |
+| Large Map encode | 3.755 | 26.307 | 46.753 | 29.284 | 27.960 | 1.733 | 1.729 |
+| Large Map decode | 11.954 | 55.058 | 58.568 | 50.066 | 49.497 | 5.302 | 3.941 |
+| Deep Nested encode | 20.944 | 29.916 | 51.387 | 29.319 | 26.401 | 4.476 | 2.490 |
+| Deep Nested decode | 46.319 | 49.106 | 36.484 | 44.354 | 33.015 | 10.096 | 3.431 |
 
-完整波动、RSS、输入身份与失败记录见[七库报告](docs/performance/results/2026-11-03-issue-9-contracts-seven-library.md)
-和 [Pure 报告](docs/performance/results/2026-11-03-issue-9-contracts-pure.md)。两种协议不拼接样本；本次不发布 yjson，
-不外推到 Native、默认并发配置、其他平台或其他 SDK。方法见[性能文档](docs/performance/README.md)。
+样本波动、输入身份和独立的 Pure 对照见[七库及 Pure 复测报告](docs/performance/results/2026-11-30-regression-seven-library.md)。
+这些样本不代表发布资格，也不外推到 Native、默认并发配置、其他平台或其他 SDK。
+方法见[性能文档](docs/performance/README.md)。
 
 ## 文档
 

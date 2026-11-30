@@ -66,13 +66,17 @@ Pure 核心包、宏、算法、后端接口和加速初始化包不应引入 Na
 
 ## API 文档生成
 
-`release/cjdoc-tool.toml` 固定 cjdoc 源码、提交、源码归档校验和、STS `1.2.0` 和二进制验证要求。
-`0.2.0` 文档候选固定使用已发布并通过源码资格验证的 cjdoc `0.7.7`。
+`release/cjdoc-tool.toml` 固定官方 cjdoc `0.7.8` Linux x64 发行资产：发行标签、源码提交与
+源码树、归档与可执行文件摘要、发行方声明的 SDK/stdx 身份，以及 STS `1.2.0` 和版本输出要求。
+`0.2.0` 文档候选使用该发行资产，由 `scripts/prepare_cjdoc.py` 安装并核对包内文件清单，不再
+本地构建工具源码。
 `release/cjdoc-policy.toml` 记录经过核对的解析限制，不用隐藏声明代替修复。
 
 `scripts/generate_api_docs.py` 从九包发布图构造隔离的文档 workspace，不维护第二份包清单。
-统一站点以根目录 `index.html` 为入口，提供跨包搜索、指南导航与 API 链接。
-候选产物包括 HTML、Markdown、Doc IR v16、质量报告和完整 Agent 离线包。
+workspace 的 `cjdoc.toml` 固定 `[coverage]` 符号、参数与返回说明 100% 门槛，登记封闭的
+`@tag` 词表，并为九个包注册 `docs/package-overviews/` 概述。统一站点以根目录 `index.html`
+为入口，提供跨包搜索、标签筛选、指南导航与 API 链接。
+候选产物包括 HTML、Markdown、Doc IR v18、质量报告和完整 Agent 离线包。
 生成代码 SPI、第一方内部接口和 C ABI 按职责展示；八个应用包要求中文契约与逐入口可执行示例。
 维护方法见[API 文档注释与 CI](api-documentation.md)。
 

@@ -15,7 +15,7 @@
 | 加速 | Pure/Native 实现选择、ABI、并发、故障和性能验证 | `runtime-freeze` 和发布性能脚本 |
 | Native C | 编译警告、ASan、UBSan、LSan、差分模糊测试、符号隔离 | Native 发布脚本 |
 | 打包 | 仅含源码的暂存目录、九包发布图、隔离的使用方测试、许可证 | 发布脚本 |
-| API 文档 | cjdoc 资格、九包统一站点、Doc IR v16、中文契约与可执行示例 | `api-docs` |
+| API 文档 | cjdoc 发行资产资格、九包统一站点、Doc IR v18、中文契约与可执行示例 | `api-docs` |
 | 覆盖率 | 项目及改动的行和分支覆盖率 | `scripts/coverage.sh` + 改动覆盖率检查器 |
 | 性能 | 固定 CPU 的交替/反转 A/B、校验和、RSS、跨性能配置 | 发布性能脚本 |
 
@@ -29,6 +29,7 @@
 python3 scripts/check_api_inventory.py
 python3 scripts/test_stage_source_tree.py
 python3 scripts/test_release_temp_tree.py
+python3 scripts/test_prepare_cjdoc.py
 python3 scripts/test_check_cjdoc_qualification.py
 python3 scripts/test_generate_api_docs.py
 ```
@@ -38,25 +39,34 @@ python3 scripts/test_generate_api_docs.py
 
 ## 工具链选择
 
-产品、宏、示例、文档与托管 CI 固定使用 Cangjie STS `1.2.0` 及匹配的 stdx。
-SDK 精确版本由 `release/cjdoc-tool.toml` 提供，所有 Cangjie 任务使用 `sts` job 的同一解析结果。
-`workflow_dispatch` 只接受与该固定版本一致的输入。单独运行产品 gate 时也校验实际编译器
-和包管理器，拒绝 daily、旧 SDK 或版本不一致的环境。
-cjdoc 从固定源码版本构建，但编译时使用同一个 STS SDK；验证证据
-记录实际 `cjc` 和 `cjpm` 输出，并拒绝与统一版本不一致的编译器。
+GitHub 产品 CI 固定使用 [nightly `1.3.0-alpha.20261129001031`](https://gitcode.com/Cangjie/nightly_build/releases/tag/1.3.0-alpha.20261129001031)
+与同批 stdx。`release/cjdoc-tool.toml` 的 `[ci_sdk]` 保存编译器、包管理器版本和三平台的
+SDK、stdx 归档 SHA-256。`workflow_dispatch` 的输入只能确认此固定版本，不能选 `latest`。
+`scripts/cangjie_ci_sdk.py` 校验归档后才安装并导出环境，产品门禁还检查实际执行的工具。
+
+正式发布、历史性能对照和 cjdoc 资格仍使用既定 STS `1.2.0`。Linux `api-docs` 先用
+STS 生成并冻结 Doc IR，再切换到 nightly 执行全部示例、核对消费方 SDK 身份并生成离线包。
+默认本地发布路径不会接受 nightly，CI 结果不代替 STS 发布证据。
+
+cjdoc 使用官方 `v0.7.8` Linux x64 发行资产。安装器核对归档摘要、包内 33 个文件的清单、
+发行方声明的 SDK/stdx 身份和可执行文件摘要，并实测 `--version`。
+本地 `cjc` 和 `cjpm` 均需报告 STS `1.2.0`；发行二进制不依赖本地编译器的文件摘要。
 
 Linux 测试矩阵和 Windows/macOS Pure 矩阵均显式使用 `-O2`，不自动降级为 `-O1`。
-STS `1.2.0` 的本地 Linux 构建、算法、Native 和格式验证已经执行 `-O2` 检查；这些结果
-不代表托管三平台通过。各平台仍须保留实际 CI 的命令、优化级别、退出码及首次失败记录，
-未执行的托管验证记为 `NOT RUN`。显式优化级别覆盖只用于单独诊断，不改变发布资格要求。
+各平台须记录实际工具链、命令、退出码和首次失败；本地结果不代表托管三平台通过。
+显式优化级别覆盖只用于单独诊断，不改变发布资格要求。
 
-Linux 托管 `core` 和 `registry-rehearsal` 在根包资格检查期间使用额外的 16 GiB 临时 swap，
-容纳 STS `1.2.0` 根包测试编译的内存峰值。工作流只创建和清理本 job 的
-swap 文件，不改已有 swap、`-O2`、优化 pass 或测试集合；准备失败仍使 gate 失败。
-本地执行 `scripts/ci_job.sh` 不会调整宿主机 swap。
-托管 `core` 与 `registry-rehearsal` 的 job 时限为 90 分钟，供根包编译、测试及 swap 清理完成；
-`registry-rehearsal` 还须依次完成九包构建与 registry 消费验证。
-其余 Linux matrix job 仍为 45 分钟。此配置不改变测试自身的超时或断言。
+固定 nightly 会把内置 Float codec 的接口调用错误绑定到测试包的手写 codec。
+Linux `core`、本地 `registry-rehearsal` 和 Windows/macOS Pure 门禁仅为根测试包加
+`--fno-chir-devirtualization`，继续使用 `-O2` 并执行全部用例。
+库、其他测试包、消费方示例及 STS 验证不使用此开关。换用其他 nightly 时不自动沿用。
+
+托管 Linux `core` 使用本 job 创建并清理的 16 GiB 临时 swap，时限为 90 分钟。
+它在干净发布源树的诊断副本上核对 API 清单并执行完整 `-O2` 根测试，不重复编译同一组测试。
+独立的 `registry-rehearsal` 门禁仍须从干净源树重建九包、核对包的可重现性并验证实际消费方。
+两项均须通过；其余 Linux matrix job 为 45 分钟。本地脚本不调整宿主机 swap。
+Windows Pure 分开记录根测试包编译（75 分钟）、运行（10 分钟）和算法测试（30 分钟）。
+根测试运行复用同一 job 的编译产物，不重新构建；三步均须成功。macOS Pure 仍限 45 分钟。
 
 checkout、setup、Codecov 和 Pages Action 使用完整 commit SHA。发布证据还要记录 SDK
 归档与安装回执摘要、cjc/cjpm 摘要、stdx 安装清单摘要、运行器镜像、工作流运行 ID 和产物校验和。
@@ -89,8 +99,9 @@ Linux x86_64 的 `tests` 矩阵包含：
 - `examples`、`macro-consumer`、`algorithms-consumer`、`registry-rehearsal`；
 - `custom-native`、`yyjson-native`、Clang/GCC、sanitizer、short fuzz、yyjson co-link。
 
-`pure-platforms` 在 Windows Server 2022 和 macOS 14 上运行核心包与算法的 Pure 检查。
-它们不构建 Native 包。`api-docs` 生成 Pages 产物；只有推送到 `main` 后才部署。
+`pure-platforms` 在 Windows Server 2022 x64 和 macOS 15 arm64 上运行核心包与算法的 Pure 检查，
+不构建 Native 包。Windows 和 macOS 的 `api-doc-examples-pure` 下载同一冻结源码，用 nightly
+运行适用示例；Linux 示例由 `api-docs` 执行。Pages 仅在推送到 `main` 且所有门禁通过后部署。
 `coverage`、七库性能证据检查和流性能证据检查各自独立运行。
 
 `generated-change-risk` 是独立的源码变更检查。PR 或推送修改

@@ -7,26 +7,42 @@ import std.io.*
  *
  * 默认紧凑输出。缩进只能包含空格和制表符，空串表示紧凑格式；maxOutputBytes 为 0 表示不限制，maxDepth 始终必须为正数。
  * @group 10-application 应用 API
+ * @tag options
  */
 public class JsonWriteOptions {
     /**
      * 每层缩进；空串表示紧凑格式。
+     *
+     * @return 当前配置的每层缩进字符串。
      * @group 10-application 应用 API
+     * @tag options
      */
     public let indent: String
     /**
      * 是否额外转义 HTML 敏感字符。
+     *
+     * @return 是否启用 HTML 敏感字符转义。
      * @group 10-application 应用 API
+     * @tag options
      */
     public let htmlSafe: Bool
     /**
      * 本次输出的 UTF-8 字节上限；0 表示不限制。
+     *
+     * @return 本次输出的 UTF-8 字节上限。
+     *
+     * @note 内存目标在完成阶段检查预算，流目标在追加内容时检查；流失败时可能已有部分输出。
+     *
      * @group 10-application 应用 API
+     * @tag options
      */
     public let maxOutputBytes: Int64
     /**
      * 允许写出的数组和对象嵌套层数上限。
+     *
+     * @return 允许写出的容器嵌套层数上限。
      * @group 10-application 应用 API
+     * @tag options
      */
     public let maxDepth: Int64
     let newline: String
@@ -61,6 +77,7 @@ public class JsonWriteOptions {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag options
      */
     public init(
         indent!: String = "",
@@ -81,12 +98,18 @@ public class JsonWriteOptions {
 
     /**
      * 共享的默认紧凑格式配置，深度上限 256，输出字节数不设上限。
+     *
+     * @return 默认紧凑格式配置。
      * @group 10-application 应用 API
+     * @tag options
      */
     public static let defaults: JsonWriteOptions = JsonWriteOptions()
     /**
      * 紧凑格式预设；与 defaults 使用相同的格式和资源默认值。
+     *
+     * @return 与 defaults 等价的紧凑格式配置。
      * @group 10-application 应用 API
+     * @tag options
      */
     public static let compact: JsonWriteOptions = JsonWriteOptions()
 
@@ -106,6 +129,7 @@ public class JsonWriteOptions {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag options
      */
     public static func pretty(indent!: String = "  "): JsonWriteOptions {
         JsonWriteOptions(indent: indent)
@@ -113,7 +137,10 @@ public class JsonWriteOptions {
 
     /**
      * 启用 HTML 敏感字符转义的紧凑格式预设。
+     *
+     * @return 启用 HTML 敏感字符转义的紧凑格式配置。
      * @group 10-application 应用 API
+     * @tag options
      */
     public static let htmlSafePreset: JsonWriteOptions = JsonWriteOptions(htmlSafe: true)
 }

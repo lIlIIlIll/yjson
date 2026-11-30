@@ -11,6 +11,7 @@ import std.time.*
  *
  * 通过 JsonCodec.read 获得 reader。容器必须成对开始与结束；字段名和数组分隔由 reader 管理。读取遵守调用的 JsonReadOptions，错误可带 JSON 路径和源码位置。reader 由 YJson 管理，codec 不应保存或关闭它。
  * @group 10-application 应用 API
+ * @tag parse
  */
 public interface JsonReader {
     /**
@@ -31,6 +32,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func path(): String
     /**
@@ -51,6 +53,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func location(): Option<JsonLocation>
     /**
@@ -74,6 +77,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func error(message: String, code: String): JsonException
     /**
@@ -95,6 +99,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func startObject(): Unit
     /**
@@ -116,6 +121,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func endObject(): Unit
     /**
@@ -142,6 +148,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func hasObjectField(): Bool
     /**
@@ -166,6 +173,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readName(): String
     /**
@@ -187,6 +195,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func startArray(): Unit
     /**
@@ -208,6 +217,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func endArray(): Unit
     /**
@@ -233,6 +243,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func hasArrayItem(): Bool
     /**
@@ -254,6 +265,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func tryReadNull(): Bool
     /**
@@ -274,6 +286,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readNull(): Unit
     /**
@@ -295,6 +308,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readBool(): Bool
     /**
@@ -316,6 +330,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readString(): String
     /**
@@ -336,6 +351,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readInt64(): Int64
     /**
@@ -357,6 +373,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readUInt64(): UInt64
     /**
@@ -378,6 +395,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readFloat64(): Float64
     /**
@@ -399,6 +417,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readBigInt(): BigInt
     /**
@@ -420,6 +439,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readDecimal(): Decimal
     /**
@@ -441,6 +461,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readNumberLiteral(): String
     /**
@@ -461,6 +482,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func skipValue(): Unit
     /**
@@ -482,6 +504,7 @@ public interface JsonReader {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     func readNode(): JsonNode
 }
@@ -538,6 +561,7 @@ public interface GeneratedReplayValueV1 <: Resource {
  *
  * 通过 JsonCodec.write 获得 writer。对象中先写字段名再写值，容器必须成对开始与结束。调用遵守 JsonWriteOptions；非有限浮点数和非法数值字面量会失败。codec 不负责结束文档或关闭调用方的流。
  * @group 10-application 应用 API
+ * @tag serialize
  */
 public interface JsonWriter {
     /**
@@ -558,6 +582,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func path(): String
     /**
@@ -581,6 +606,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func error(message: String, code: String): JsonException
     /**
@@ -600,6 +626,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func startObject(): Unit
     /**
@@ -620,6 +647,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func endObject(): Unit
     /**
@@ -640,6 +668,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func startArray(): Unit
     /**
@@ -660,6 +689,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func endArray(): Unit
     /**
@@ -683,6 +713,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func writeName(name: String): Unit
     /**
@@ -702,6 +733,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func writeNull(): Unit
     /**
@@ -722,6 +754,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func writeBool(value: Bool): Unit
     /**
@@ -742,6 +775,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func writeInt64(value: Int64): Unit
     /**
@@ -762,6 +796,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func writeUInt64(value: UInt64): Unit
     /**
@@ -782,6 +817,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func writeFloat64(value: Float64): Unit
     /**
@@ -802,6 +838,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func writeNumberLiteral(value: String): Unit
     /**
@@ -822,6 +859,7 @@ public interface JsonWriter {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     func writeString(value: String): Unit
 }
@@ -1121,6 +1159,7 @@ public func jsonTryWriteCompactInt64ArrayMap(
  *
  * write 和 read 必须采用相同的表示。实现只处理分配给它的一个值，不关闭流，不结束整个文档。YJson 负责验证输入末尾并完成输出。示例使用 core-codec profile 的 DocCallbackCodec，将回调接入真实 YJson reader/writer。
  * @group 10-application 应用 API
+ * @tag codec
  */
 public interface JsonCodec<T> {
     /**
@@ -1141,6 +1180,7 @@ public interface JsonCodec<T> {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     func write(value: T, writer: JsonWriter): Unit
 
@@ -1162,6 +1202,7 @@ public interface JsonCodec<T> {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     func read(reader: JsonReader): T
 }
@@ -4231,6 +4272,7 @@ private func releaseGeneratedCompactWriter(writer: JsonDirectWriter): Unit {
  *
  * 无 codec 参数的重载采用 T 的生成 codec；显式 codec 重载也接受手写 codec。每次读取消费一个完整文档，输入输出流由调用方管理。可选原生加速须在进程第一次普通 YJson 操作前初始化。示例的 core-codec profile 提供完整模型和导入。
  * @group 10-application 应用 API
+ * @tag parse
  */
 public class YJson {
     /**
@@ -4286,6 +4328,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag document
      */
     public static func parseDocument(text: String,
         config!: JsonReadOptions = JsonReadOptions.defaults): JsonDocument {
@@ -4317,6 +4360,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag document
      */
     public static func parseDocument(bytes: Array<Byte>,
         config!: JsonReadOptions = JsonReadOptions.defaults): JsonDocument {
@@ -4344,6 +4388,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func toJson(value: JsonValueView,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): String {
@@ -4373,6 +4418,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func toJsonBytes(value: JsonValueView,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): Array<Byte> {
@@ -4403,7 +4449,11 @@ public class YJson {
      * ```output
      * ok
      * ```
+     *
+     * @warning 流归调用方所有，函数不关闭它；预算或 I/O 失败时可能已写入部分字节，且不回滚输出。
+     *
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func writeJson(value: JsonValueView, output: OutputStream,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): Unit {
@@ -4440,6 +4490,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func toJson<T>(value: T,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): String where T <: GeneratedCodecProviderV1<T> {
@@ -4471,6 +4522,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func toJson<T>(value: T,
         codec!: GeneratedCompactCursorWriteCodecV1<T>,
@@ -4504,6 +4556,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func toJson<T>(value: T, codec!: JsonCodec<T>,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): String {
@@ -4534,6 +4587,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func toJsonBytes<T>(value: T,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): Array<Byte> where T <: GeneratedCodecProviderV1<T> {
@@ -4565,6 +4619,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func toJsonBytes<T>(value: T,
         codec!: GeneratedCompactCursorWriteCodecV1<T>,
@@ -4597,6 +4652,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func toJsonBytes<T>(value: T, codec!: JsonCodec<T>,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): Array<Byte> {
@@ -4629,6 +4685,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func writeJson<T>(value: T, output: OutputStream,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): Unit where T <: GeneratedCodecProviderV1<T> {
@@ -4662,6 +4719,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag serialize
      */
     public static func writeJson<T>(value: T, output: OutputStream, codec!: JsonCodec<T>,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): Unit {
@@ -4697,6 +4755,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public static func fromJson<T>(text: String,
         options!: JsonReadOptions = JsonReadOptions.defaults): T where T <: GeneratedCodecProviderV1<T> {
@@ -4733,6 +4792,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public static func fromJson<T>(text: String,
         codec!: GeneratedCompactCursorWriteCodecV1<T>,
@@ -4770,6 +4830,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public static func fromJson<T>(text: String, codec!: JsonCodec<T>,
         options!: JsonReadOptions = JsonReadOptions.defaults): T {
@@ -4805,6 +4866,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public static func fromJson<T>(bytes: Array<Byte>,
         options!: JsonReadOptions = JsonReadOptions.defaults): T where T <: GeneratedCodecProviderV1<T> {
@@ -4841,6 +4903,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public static func fromJson<T>(bytes: Array<Byte>,
         codec!: GeneratedCompactCursorWriteCodecV1<T>,
@@ -4878,6 +4941,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public static func fromJson<T>(bytes: Array<Byte>, codec!: JsonCodec<T>,
         options!: JsonReadOptions = JsonReadOptions.defaults): T {
@@ -4913,6 +4977,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public static func fromJson<T>(input: InputStream,
         options!: JsonReadOptions = JsonReadOptions.defaults): T where T <: GeneratedCodecProviderV1<T> {
@@ -4949,6 +5014,7 @@ public class YJson {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public static func fromJson<T>(input: InputStream, codec!: JsonCodec<T>,
         options!: JsonReadOptions = JsonReadOptions.defaults): T {
@@ -5148,6 +5214,7 @@ public class YJson {
  *
  * 将 codec 传入 YJson 的显式 codec 重载。可组合 Option、数组、列表和字符串键映射；不会把任意类型的对象键自动转换成字符串。
  * @group 10-application 应用 API
+ * @tag codec
  */
 public class JsonCodecs {
     /**
@@ -5168,6 +5235,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop bool: JsonCodec<Bool> { get() { BoolJson } }
     /**
@@ -5188,6 +5256,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop int64: JsonCodec<Int64> { get() { Int64Json } }
     /**
@@ -5208,6 +5277,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop int32: JsonCodec<Int32> { get() { Int32Json } }
     /**
@@ -5228,6 +5298,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop int16: JsonCodec<Int16> { get() { Int16Json } }
     /**
@@ -5248,6 +5319,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop int8: JsonCodec<Int8> { get() { Int8Json } }
     /**
@@ -5268,6 +5340,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop uint64: JsonCodec<UInt64> { get() { UInt64Json } }
     /**
@@ -5288,6 +5361,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop uint32: JsonCodec<UInt32> { get() { UInt32Json } }
     /**
@@ -5308,6 +5382,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop uint16: JsonCodec<UInt16> { get() { UInt16Json } }
     /**
@@ -5328,6 +5403,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop uint8: JsonCodec<UInt8> { get() { UInt8Json } }
     /**
@@ -5349,6 +5425,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop float64: JsonCodec<Float64> { get() { Float64Json } }
     /**
@@ -5370,6 +5447,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop float32: JsonCodec<Float32> { get() { Float32Json } }
     /**
@@ -5391,6 +5469,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop float16: JsonCodec<Float16> { get() { Float16Json } }
     /**
@@ -5411,6 +5490,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop string: JsonCodec<String> { get() { StringJson } }
     /**
@@ -5431,6 +5511,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop rune: JsonCodec<Rune> { get() { RuneJson } }
     /**
@@ -5451,6 +5532,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop bigInt: JsonCodec<BigInt> { get() { BigIntJson } }
     /**
@@ -5471,6 +5553,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop decimal: JsonCodec<Decimal> { get() { DecimalJson } }
     /**
@@ -5491,6 +5574,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static prop rfc3339DateTime: JsonCodec<DateTime> { get() { DateTimeJson } }
 
@@ -5514,6 +5598,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static func option<T>(inner: JsonCodec<T>): JsonCodec<Option<T>> {
         match (inner) {
@@ -5543,6 +5628,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static func array<T>(inner: JsonCodec<T>): JsonCodec<Array<T>> {
         match (inner) {
@@ -5572,6 +5658,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static func arrayList<T>(inner: JsonCodec<T>): JsonCodec<ArrayList<T>> {
         match (inner) {
@@ -5603,6 +5690,7 @@ public class JsonCodecs {
      * ok
      * ```
      * @group 10-application 应用 API
+     * @tag codec
      */
     public static func stringMap<T>(inner: JsonCodec<T>): JsonCodec<HashMap<String, T>> {
         match (inner) {
