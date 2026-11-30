@@ -2,6 +2,59 @@ package yjson
 
 import std.collection.ArrayList
 
+private func readSequenceElementsDirect<T>(reader: JsonFastReader, context: GeneratedReadStateV1,
+    element: GeneratedDirectFastReadCodecV1<T>, result: ArrayList<T>): Unit {
+    var first = true
+    var index: Int64 = 0
+    // 同一数组层只占一个路径槽；后续元素更新栈顶，异常时也由本循环弹栈。
+    context.pushIndex(index)
+    try {
+        while (reader.hasRawArrayItem(first)) {
+            reader.beforeRawArrayItem(first)
+            if (!first) {
+                context.updateLastIndex(index)
+            }
+            result.add(element.readFastDirect(reader))
+            first = false
+            index++
+        }
+    } finally {
+        context.popPath()
+    }
+}
+
+private func readSequenceElementsWithCursor<T>(reader: GeneratedSupportV1Reader,
+    cursor: GeneratedSupportV1ReadCursor, context: GeneratedReadStateV1,
+    cursorElement: Option<GeneratedCursorReadCodecV1<T>>, element: GeneratedCodecV1<T>,
+    result: ArrayList<T>): Unit {
+    if (!cursor.hasRawArrayItem(true)) {
+        return
+    }
+    var first = true
+    var index: Int64 = 0
+    // 与 direct 路径一样，复用本层的下标槽；解码抛错时仍由本循环清理。
+    context.pushIndex(index)
+    try {
+        while (true) {
+            cursor.beforeRawArrayItem(first)
+            if (!first) {
+                context.updateLastIndex(index)
+            }
+            match (cursorElement) {
+                case Some(fast) => result.add(fast.readFastWithCursor(reader, cursor))
+                case None => result.add(element.readFast(reader))
+            }
+            first = false
+            index++
+            if (!cursor.hasRawArrayItem(first)) {
+                break
+            }
+        }
+    } finally {
+        context.popPath()
+    }
+}
+
 internal class Int64ArrayJsonCodec <: GeneratedCodecV1<Array<Int64>> &
     GeneratedCursorReadCodecV1<Array<Int64>> & GeneratedCompactWriteCodecV1<Array<Int64>> &
     GeneratedCursorWriteCodecV1<Array<Int64>> {
@@ -307,22 +360,7 @@ internal class ArrayJsonCodec<T> <: GeneratedCodecV1<Array<T>> &
             } else {
                 ArrayList<T>()
             }
-            var first = true
-            var index: Int64 = 0
-            context.pushIndex(index)
-            try {
-                while (reader.hasRawArrayItem(first)) {
-                    reader.beforeRawArrayItem(first)
-                    if (!first) {
-                        context.updateLastIndex(index)
-                    }
-                    result.add(directFast.readFastDirect(reader))
-                    first = false
-                    index++
-                }
-            } finally {
-                context.popPath()
-            }
+            readSequenceElementsDirect(reader, context, directFast, result)
             reader.endRawArray()
             return result.toArray()
         } finally {
@@ -349,30 +387,7 @@ internal class ArrayJsonCodec<T> <: GeneratedCodecV1<Array<T>> &
             } else {
                 ArrayList<T>()
             }
-            var first = true
-            var index: Int64 = 0
-            if (cursor.hasRawArrayItem(first)) {
-                context.pushIndex(index)
-                try {
-                    while (true) {
-                        cursor.beforeRawArrayItem(first)
-                        if (!first) {
-                            context.updateLastIndex(index)
-                        }
-                        match (cursorReadInner) {
-                            case Some(fast) => result.add(fast.readFastWithCursor(reader, cursor))
-                            case None => result.add(fastInner.readFast(reader))
-                        }
-                        first = false
-                        index++
-                        if (!cursor.hasRawArrayItem(first)) {
-                            break
-                        }
-                    }
-                } finally {
-                    context.popPath()
-                }
-            }
+            readSequenceElementsWithCursor(reader, cursor, context, cursorReadInner, fastInner, result)
             cursor.endRawArray()
             return result.toArray()
         } finally {
@@ -609,22 +624,7 @@ internal class ArrayListJsonCodec<T> <: GeneratedCodecV1<ArrayList<T>> &
             } else {
                 ArrayList<T>()
             }
-            var first = true
-            var index: Int64 = 0
-            context.pushIndex(index)
-            try {
-                while (reader.hasRawArrayItem(first)) {
-                    reader.beforeRawArrayItem(first)
-                    if (!first) {
-                        context.updateLastIndex(index)
-                    }
-                    result.add(directFast.readFastDirect(reader))
-                    first = false
-                    index++
-                }
-            } finally {
-                context.popPath()
-            }
+            readSequenceElementsDirect(reader, context, directFast, result)
             reader.endRawArray()
             return result
         } finally {
@@ -651,30 +651,7 @@ internal class ArrayListJsonCodec<T> <: GeneratedCodecV1<ArrayList<T>> &
             } else {
                 ArrayList<T>()
             }
-            var first = true
-            var index: Int64 = 0
-            if (cursor.hasRawArrayItem(first)) {
-                context.pushIndex(index)
-                try {
-                    while (true) {
-                        cursor.beforeRawArrayItem(first)
-                        if (!first) {
-                            context.updateLastIndex(index)
-                        }
-                        match (cursorReadInner) {
-                            case Some(fast) => result.add(fast.readFastWithCursor(reader, cursor))
-                            case None => result.add(fastInner.readFast(reader))
-                        }
-                        first = false
-                        index++
-                        if (!cursor.hasRawArrayItem(first)) {
-                            break
-                        }
-                    }
-                } finally {
-                    context.popPath()
-                }
-            }
+            readSequenceElementsWithCursor(reader, cursor, context, cursorReadInner, fastInner, result)
             cursor.endRawArray()
             return result
         } finally {

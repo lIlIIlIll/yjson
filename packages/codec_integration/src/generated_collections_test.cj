@@ -272,6 +272,48 @@ class GeneratedCollectionConsumerTest {
     }
 
     @TestCase
+    func directAndOptionalMapSequencesPreserveOrderAndErrorIndex(): Unit {
+        let maps = JsonCodecs.stringMap(JsonCodecs.string)
+        let optionalMaps = JsonCodecs.option(maps)
+        let array = JsonCodecs.array(maps)
+        let list = JsonCodecs.arrayList(maps)
+        let optionalArray = JsonCodecs.array(optionalMaps)
+        let optionalList = JsonCodecs.arrayList(optionalMaps)
+        @Expect(YJson.fromJson("[]", codec: array).size, 0)
+        @Expect(YJson.fromJson("[]", codec: list).size, 0)
+        @Expect(YJson.fromJson("[]", codec: optionalArray).size, 0)
+        @Expect(YJson.fromJson("[]", codec: optionalList).size, 0)
+
+        let text = "[{\"x\":\"first\"},{\"x\":\"second\"}]"
+        let a = YJson.fromJson(text, codec: array)
+        let b = YJson.fromJson(text, codec: list)
+        let c = YJson.fromJson(text, codec: optionalArray)
+        let d = YJson.fromJson(text, codec: optionalList)
+        @Assert(a.size, 2)
+        @Assert(b.size, 2)
+        @Assert(c.size, 2)
+        @Assert(d.size, 2)
+        @Expect(a[0]["x"], "first")
+        @Expect(a[1]["x"], "second")
+        @Expect(b[0]["x"], "first")
+        @Expect(b[1]["x"], "second")
+        @Expect(c[0].getOrThrow()["x"], "first")
+        @Expect(c[1].getOrThrow()["x"], "second")
+        @Expect(d[0].getOrThrow()["x"], "first")
+        @Expect(d[1].getOrThrow()["x"], "second")
+
+        let duplicate = "[{\"x\":\"first\"},{\"x\":\"second\",\"\\u0078\":\"duplicate\"}]"
+        let arrayError = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: array))
+        let listError = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: list))
+        let optionalArrayError = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: optionalArray))
+        let optionalListError = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: optionalList))
+        for (error in [arrayError, listError, optionalArrayError, optionalListError]) {
+            @Expect(error.code, "duplicate_key")
+            @Expect(error.path, "/1/x")
+        }
+    }
+
+    @TestCase
     func primitiveContainerFieldsRoundTripAcrossStringBytesAndStreamTargets(): Unit {
         let flags = ArrayList<Bool>([true, false, true])
         let scores = HashMap<String, Float64>()
