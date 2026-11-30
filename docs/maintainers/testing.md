@@ -89,8 +89,9 @@ Linux x86_64 的 `tests` 矩阵包含：
 - `examples`、`macro-consumer`、`algorithms-consumer`、`registry-rehearsal`；
 - `custom-native`、`yyjson-native`、Clang/GCC、sanitizer、short fuzz、yyjson co-link。
 
-`pure-platforms` 在 Windows Server 2022 和 macOS 14 上运行核心包与算法的 Pure 检查。
-它们不构建 Native 包。`api-docs` 生成 Pages 产物；只有推送到 `main` 后才部署。
+`pure-platforms` 在 Windows Server 2025 x64 和 macOS 15 arm64 上运行核心包与算法的 Pure 检查，
+不构建 Native 包。`api-doc-examples-pure` 在同一对平台运行适用的文档示例。`api-docs` 生成
+Pages 产物；只有推送到 `main` 后才部署。
 `coverage`、七库性能证据检查和流性能证据检查各自独立运行。
 
 `generated-change-risk` 是独立的源码变更检查。PR 或推送修改

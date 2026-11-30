@@ -300,7 +300,7 @@ class CiGateRegressionTests(unittest.TestCase):
         linux = workflow.split("\n  tests:\n", 1)[1].split("\n  pure-platforms:\n", 1)[0]
         pure = workflow.split("\n  pure-platforms:\n", 1)[1].split("\n  api-docs:\n", 1)[0]
         self.assertIn("optimization: ['-O2']", linux)
-        for platform in ("windows-2022", "macos-14"):
+        for platform in ("windows-2025", "macos-15"):
             self.assertIn(f"- os: {platform}\n            optimization: '-O2'", pure)
         for job in (linux, pure):
             self.assertIn("YJSON_CI_DEPENDENCY_OVERRIDE: ${{ matrix.optimization }}", job)
