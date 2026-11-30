@@ -62,6 +62,8 @@ Linux 托管 `core` 和 `registry-rehearsal` 保留 16 GiB 临时 swap，以应�
 托管 `core` 与 `registry-rehearsal` 的 job 时限为 90 分钟，供根包编译、测试及 swap 清理完成；
 `registry-rehearsal` 还须依次完成九包构建与 registry 消费验证。
 其余 Linux matrix job 仍为 45 分钟。此配置不改变测试自身的超时或断言。
+Windows Pure 分开记录根测试包编译（75 分钟）、运行（10 分钟）和算法测试（30 分钟）。
+根测试运行复用同一 job 的编译产物，不重新构建；三步均须成功。macOS Pure 仍限 45 分钟。
 
 checkout、setup、Codecov 和 Pages Action 使用完整 commit SHA。发布证据还要记录 SDK
 归档与安装回执摘要、cjc/cjpm 摘要、stdx 安装清单摘要、运行器镜像、工作流运行 ID 和产物校验和。

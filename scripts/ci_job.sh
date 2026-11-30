@@ -72,9 +72,12 @@ PY
 
 run_root_tests() {
     if [[ -n "${YJSON_CI_SDK_ROOT:-}" ]]; then
-        python3 "$repo/scripts/cangjie_ci_sdk.py" --test-root
-    else
+        python3 "$repo/scripts/cangjie_ci_sdk.py" --test-root "${1:-all}"
+    elif [[ $# -eq 0 ]]; then
         cjpm test --no-color
+    else
+        echo 'split root tests require the pinned CI nightly' >&2
+        return 2
     fi
 }
 
@@ -217,7 +220,15 @@ case "$job" in
         fi
         # A failing test is not an infrastructure retry. Propagate the first
         # failure while honoring any explicit dependency optimization override.
-        run_with_dependency_override "$repo" run_root_tests
+        case "$mode" in
+            build-root|run-root)
+                run_with_dependency_override "$repo" run_root_tests "${mode%-root}"
+                exit
+                ;;
+            "") run_with_dependency_override "$repo" run_root_tests ;;
+            algorithms) ;;
+            *) echo "unknown Pure test phase: $mode" >&2; exit 2 ;;
+        esac
         run_with_dependency_override "$repo/packages/yjson_algorithms" \
             cjpm test --no-color
         ;;

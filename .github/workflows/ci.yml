@@ -262,15 +262,19 @@ jobs:
     name: Pure (${{ matrix.os }})
     needs: sts
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: ${{ matrix.timeout }}
+    env:
+      YJSON_CI_DEPENDENCY_OVERRIDE: ${{ matrix.optimization }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-2022
             optimization: '-O2'
+            timeout: 120
           - os: macos-15
             optimization: '-O2'
+            timeout: 45
     defaults:
       run:
         shell: bash
@@ -286,11 +290,24 @@ jobs:
           python3 scripts/cangjie_ci_sdk.py --validate-version "$EXPECTED_NIGHTLY"
           python3 scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"
       - name: Run Pure package gates
-        env:
-          YJSON_CI_DEPENDENCY_OVERRIDE: ${{ matrix.optimization }}
+        if: runner.os == 'macOS'
         run: |
           echo "cangjie_optimization=$YJSON_CI_DEPENDENCY_OVERRIDE"
           scripts/ci_job.sh pure-platform
+      - name: Compile Windows Pure root tests
+        if: runner.os == 'Windows'
+        timeout-minutes: 75
+        run: |
+          echo "cangjie_optimization=$YJSON_CI_DEPENDENCY_OVERRIDE"
+          scripts/ci_job.sh pure-platform build-root
+      - name: Run Windows Pure root tests
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        run: scripts/ci_job.sh pure-platform run-root
+      - name: Run Windows Pure algorithms tests
+        if: runner.os == 'Windows'
+        timeout-minutes: 30
+        run: scripts/ci_job.sh pure-platform algorithms
 
   api-docs:
     name: API Documentation

@@ -163,8 +163,12 @@ def identity() -> dict:
     return observed
 
 
-def run_root_tests() -> int:
+def run_root_tests(phase: str) -> int:
     command = ['cjpm', 'test', '--no-color']
+    if phase == 'build':
+        command += ['--no-run', '--verbose']
+    elif phase == 'run':
+        command += ['--skip-build']
     if read_pin()['version'] != '1.3.0-alpha.20261129001031':
         return subprocess.run(command, check=False).returncode
 
@@ -193,7 +197,7 @@ def main() -> int:
     action.add_argument('--validate-version')
     action.add_argument('--install', type=pathlib.Path)
     action.add_argument('--check-installed', action='store_true')
-    action.add_argument('--test-root', action='store_true')
+    action.add_argument('--test-root', nargs='?', const='all', choices=('all', 'build', 'run'))
     args = parser.parse_args()
     try:
         if args.install:
@@ -201,7 +205,7 @@ def main() -> int:
         elif args.check_installed:
             print(json.dumps(identity(), sort_keys=True))
         elif args.test_root:
-            return run_root_tests()
+            return run_root_tests(args.test_root)
         else:
             version = read_pin()['version']
             if args.validate_version is not None and args.validate_version != version:
