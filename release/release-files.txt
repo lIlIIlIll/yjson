@@ -423,3 +423,7 @@ benchmarks/results/full-seven-library/2026-10-30-issue-15-contracts/README.md
 docs/performance/results/2026-11-03-issue-9-contracts-pure.md
 docs/performance/results/2026-11-03-issue-9-contracts-seven-library.md
 benchmarks/results/full-seven-library/2026-11-03-issue-9-contracts/README.md
+
+# cjdoc 0.7.8 source-bound seven-library report
+docs/performance/results/2026-11-18-cjdoc-078-seven-library.md
+benchmarks/results/full-seven-library/2026-11-18-cjdoc-078/README.md
