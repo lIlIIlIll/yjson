@@ -35,6 +35,7 @@ docs/package-overviews/yjson_native_primitives.md
 docs/package-overviews/yjson_schema_formats.md
 docs/package-overviews/yjson_yyjson.md
 docs/maintainers/api-documentation.md
+docs/maintainers/code-reviewability.md
 docs/maintainers/native-internals.md
 docs/maintainers/repository-layout.md
 docs/maintainers/releasing.md
