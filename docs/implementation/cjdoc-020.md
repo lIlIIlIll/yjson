@@ -1484,3 +1484,104 @@ Doc IR 将精确源码提交 `2945d3b` 替换为 `e0db001` 后，完整 JSON 逐
 文档回写提交冒称为已测量产品。没有改变公开可见性，没有建立旧 URL、旧 Doc IR 或
 旧产物兼容层，没有发布 yjson 九包或创建 tag。升级仍需同步第一方包并重新展开宏、
 编译使用方；本任务没有引入额外迁移步骤。
+
+## cjdoc 0.7.8：发行资产迁移与九包重生成
+
+本节记录新的本地文档候选，不改写上节 `e0db001` / cjdoc 0.7.7 的线上证据。
+固定使用官方 `v0.7.8`，源码 `5c065affd2c45f61549c06808537731ce46b436b`，
+tree `55994754cf3895b04d59889c2dfe2f9d5eb61be9`。发行包 SHA-256 为
+`032002656b5ec5ff85873c49b9e2a4656a4664aad562101360f8faa67902b91c`，
+二进制为 `ca90421a3eb07c25c5089f1207c1e17445bde3467e10c76e1e21f6b06efe363c`。
+安装器核对包内 33 个文件及发行候选收据，实测版本为 `cjdoc 0.7.8`；不本地构建工具源码。
+
+开始时将宏 checkout 恢复到批准的 `2bfd34c`。维护者随后明确选择为四个宏另建注释提交，
+而不是豁免它们的标签。独立宏仓提交 `e9d48318779823290e38811267ab72995ac5bd3c`
+仅增加四个 `@tag macro` 和 README 说明，主仓全部相关 manifest、lock 与 gitlink 配对更新。
+GitButler 所用宏仓目标合并提交与 `2bfd34c` 的 tree 均为
+`3b5b9e6b7ec7ecd406b96c0b920d4529aa08bbd0`，没有混入宏行为变化。
+在本节记录的验收时点，宏提交尚未推送或合并。
+
+| 需求 | 实现与验证证据 | 当前状态 |
+| --- | --- | --- |
+| 发行资产资格 | schema 5 / `yjson.cjdoc-release-qualification/1`；42 项资格测试、19 项安装测试与真实资产安装通过；改写资产摘要的收据被拒绝 | 验收通过 |
+| v18 与渲染分组 | 迁移 Doc IR、query-result/4、v18 徽章与声明行；真实九包 HTML/Agent 分组核对 1052 条声明、9 包、2 个混合用途 owner | 验收通过 |
+| 标签、提示与包概述 | 459 条 application 中除 20 个枚举项外均有恰好一个封闭词表标签，共 439 个；8 个提示块、9 个包概述经原生生成确认 | 验收通过 |
+| 原生覆盖门槛 | `[coverage]` 三项均为 100；补全原生报告所需的 64 个字段返回值说明，实测 symbols 1052/1052、parameters 1080/1080、returns 651/651 | 验收通过 |
+| 反例与先行检查 | `cjdoc check` 在 standard 配置复制前运行；临时副本删除一条 `@param` 后退出 1，报告 `global parameters coverage 99% is below 100%` | 验收通过 |
+| 流水线测试及操作文档 | 六组文档测试共 211 项通过；STS、CI 接线、变更风险及暂存测试通过，20 份 Markdown 的 70 条本地链接通过 | 验收通过 |
+| 最终九包生成 | 修复 module 标签标题继承后重新完整生成，154 份输入摘要为 `6a05a69e3312864b57ebe5d4ba39ef6a57c0a26a5fcb4fec7478263c907bda58`，原生质量与 Agent 阅读通过 | 验收通过 |
+| 浏览器抽查 | 三栏导航、包概述与三类分组、参数/返回/异常/示例、参数类型区分的重载及两仓固定提交链接通过；`tag:schema` 命中 55 条并显示 `Schema` 标题 | 验收通过 |
+| 全量示例与离线包 | 新一轮 333/333 个绑定全部通过、0 失败；完整契约接受 1052 条声明，应用覆盖门槛全为 100%；离线 ZIP 的 5412 个文件与站点核对通过 | 验收通过 |
+| 提交与交付 | 主仓 `docs/cjdoc-078-pipeline` 与宏仓 `docs/cjdoc-078-tags` 均已通过 GitButler 本地提交；只纳入本任务文件，保留原有三份未提交文件；未 push、未创建 PR | 验收通过 |
+
+本机使用现有 STS `1.2.0` 与匹配 dynamic stdx，`cjc -v`、`cjpm --version` 和
+`python3 scripts/validate_cangjie_sts.py --check-installed` 均匹配 `1.2.0`。
+没有构建 SDK，没有更改公开声明、ABI、序列化或错误语义。
+Windows/macOS Pure 示例、托管 CI、Pages 部署与七库性能不在本次本地执行范围；
+原有性能摘要不因注释和宏 pin 更新而自动适用于新候选。
+
+首次完整生成后，浏览器已确认三栏导航、包分组、重载展开和 `tag:schema` 的 55 个命中，
+但发现成员模块的标签标题仍显示原始 ID。上游 v0.7.8 配置契约按 module 读取元数据，
+workspace 根配置不继承。生成器因此将同一词表写入全部模块配置，并增加逐模块配置回归断言。
+首轮示例执行在 261 条通过、0 失败时被主动取消，收据保持 `running`，不计为完整通过；
+原输出单独保留。修复后重新创建输出目录，完整生成并从头执行全部示例，不拼接两轮收据。
+
+第二轮最终收据为 `status = complete`，`expectedBindings = executedBindings = 333`，
+`notApplicableBindings = failures = 0`，覆盖 11 个 profile。完整门禁实际输出：
+`API documentation contract passed: 1052 declarations, 333 successful examples; all application coverage thresholds 100%`。
+原生报告三项分子分母仍为 1052/1052、1080/1080、651/651；应用契约另核验
+315 个应用入口、1083 条必需参数说明与 563 条适用返回说明，计数口径不与原生报告混用。
+Agent 收据接受 18 次 query、17 个源码指南页的 stdio MCP 全文，离线 HTML 清单为 4410 个文件。
+
+实际执行的主链命令如下，路径统一用占位符表示：
+
+```sh
+python3 scripts/prepare_cjdoc.py --cache-dir "<doc-task>/cjdoc" --archive "<doc-task>/cjdoc-0.7.8-linux-x64.tar.gz"
+python3 scripts/check_cjdoc_qualification.py --binary "<cjdoc>"
+python3 scripts/generate_api_docs.py --cjdoc "<cjdoc>" --output "<doc-task>/site"
+python3 scripts/run_api_doc_examples.py "<doc-task>/site"
+python3 scripts/check_api_documentation.py "<doc-task>/site"
+```
+
+六组文档单测分别为 42、19、53、54、28、15 项，均退出 0。另执行
+`test_validate_cangjie_sts.py`、`test_ci_candidate_wiring.py`、
+`test_check_generated_change_risk.py`、`check_api_inventory.py`、
+`test_stage_source_tree.py`、`test_release_temp_tree.py` 及覆盖全部 20 份 Markdown 的
+`check_local_markdown_links.py`，均退出 0。CI 接线测试中的 standards oracle 按设计跳过，
+未计为真实 standards 执行。逐模块标题修复后重跑受影响的 54 项生成器测试，仍全部通过。
+
+站点入口为 `<doc-task>/site/index.html`；原生覆盖率、应用契约与执行收据分别为
+`coverage/coverage.json`、`documentation-coverage.json`、`example-execution.json`。
+最终 Doc IR 文件 SHA-256 为
+`873b326506d65460a9795815e4010935c14ad28400ddb90c0175070fba70c17c`，
+执行收据采用的规范化 JSON 摘要为
+`6607d95e0c4b55fbdcb0868fd2dffc77e76a7942d14e716c2b71fd8fad9f9a3e`。
+离线 ZIP 为 17901135 字节、5412 个文件，SHA-256 为
+`ffaa5196de9efca55657a65140d07baa43c47ad16fcb7ffdcd37f9ffba1cf62f`；
+配套 `.sha256` 一致。浏览器截图和结构断言保留在 `<doc-task>/ui-final/`。
+
+适用源码以本节的 154 文件摘要为准；生成时的本地主仓 workspace revision 为
+`ef1183d8bb9c2f4a97ec33fa41b4606b4f6944c8`，宏为 `e9d4831`。
+其后的维护指南及结果记录更新不在生成输入闭包内，未改变已执行的代码、示例、工具或产物，
+生成结束和最终离线核验后均重算确认输入摘要相等。没有把本地固定提交 URL 当作远端可达性证明。
+
+本次本地实施与验收完整完成。主仓提交身份以本记录所属提交为准；宏仓身份固定为上述
+`e9d4831`，两者均未发布。后续发布前先合并宏仓，再绑定可公开获取的宏提交；
+本轮没有授权 push、PR、CI 重跑或 Pages 部署。
+机器文档消费方同步迁到 Doc IR v18 / query-result/4，不提供旧格式适配层。
+若需回滚，主仓流水线、工具配置、宏依赖 pin 与 gitlink 一起回退，再重新生成并执行示例，
+不能混用新旧 Doc IR、工具资格或执行收据。运行时公开 API、ABI 与 JSON 行为不变。
+
+## 主仓 PR #22 的候选
+
+宏仓 [PR #14](https://github.com/lIlIIlIll/yjson_macros/pull/14) 已合入。
+主仓的 24 份 manifest/lock 和 gitlink 统一绑定宏仓合并提交 `78c7e32bc70fcf5975e7b8f704c669e655bb2e4b`。
+该提交的源码树与 `e9d4831` 相同。独立使用方测试核验生成代码写入超预算后的前缀、
+错误码与调用方流所有权，以及随后写入仍能追加完整文档。
+
+SSH 服务器保留了源码 `a2ac5f13df79608920b744cf65831e666b0eb9e6` 的两轮七库测量。
+本候选与该快照的 benchmark 产品、harness 摘要一致，但仓库当前的严格证据标记仍绑定旧候选。
+纯仓颉 Deep Nested 解码对照门禁通过；同一候选的完整 Pure release 门禁未通过，
+`yjsonBytesEncodeProfileBundle` 候选/基线耗时比为 1.05074，高于 1.05 上限。
+保留此前完整资格失败，不能用单个 Deep Nested 子集或七库样本替代。
+主仓 PR 保持草稿；本节不声明托管 CI、Pages 或发布资格通过。

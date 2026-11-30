@@ -18,6 +18,7 @@ import std.io.*
  * true
  * ```
  * @group 10-application 应用 API
+ * @tag value
  */
 @Derive[Equatable]
 public enum JsonKind {
@@ -52,21 +53,31 @@ public enum JsonKind {
  *
  * byteOffset 从 0 开始，line 和 column 从 1 开始。列按字节位置计算，不是字符或显示宽度；换行后重新从 1 计数。
  * @group 10-application 应用 API
+ * @tag value
  */
 public struct JsonLocation {
     /**
      * 从 0 开始的 UTF-8 字节偏移。
+     *
+     * @return 从 0 开始的 UTF-8 字节偏移。
      * @group 10-application 应用 API
+     * @tag value
      */
     public let byteOffset: Int64
     /**
      * 从 1 开始的输入行号。
+     *
+     * @return 从 1 开始的输入行号。
      * @group 10-application 应用 API
+     * @tag value
      */
     public let line: Int64
     /**
      * 从 1 开始的行内字节列号。
+     *
+     * @return 从 1 开始的行内字节列号。
      * @group 10-application 应用 API
+     * @tag value
      */
     public let column: Int64
 
@@ -97,6 +108,7 @@ public struct JsonLocation {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public init(byteOffset: Int64, line: Int64, column: Int64) {
         if (byteOffset < 0) { throw IllegalArgumentException("byteOffset must not be negative") }
@@ -113,21 +125,31 @@ public struct JsonLocation {
  *
  * 使用 code 分支处理错误。path 为空串时表示根值；输入流 I/O 异常和自定义 codec 异常可能原样传播。message 用于诊断，不应从文本提取错误类别。
  * @group 10-application 应用 API
+ * @tag parse
  */
 public open class JsonException <: Exception {
     /**
      * 供程序判断的错误类别，如 type_mismatch 或 max_depth。
+     *
+     * @return 本次错误的类别码，例如 type_mismatch。
      * @group 10-application 应用 API
+     * @tag parse
      */
     public let code: String
     /**
      * 错误值的 RFC 6901 JSON Pointer；空串表示根。
+     *
+     * @return 出错值的 RFC 6901 JSON Pointer。
      * @group 10-application 应用 API
+     * @tag parse
      */
     public let path: String
     /**
      * 有输入位置时为 Some，否则为 None。
+     *
+     * @return 有输入位置时为其坐标，否则为 None。
      * @group 10-application 应用 API
+     * @tag parse
      */
     public let location: Option<JsonLocation>
 
@@ -160,6 +182,7 @@ public open class JsonException <: Exception {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public init(
         message: String,
@@ -194,6 +217,7 @@ public open class JsonException <: Exception {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     public init(
         message: String,
@@ -223,6 +247,7 @@ public open class JsonException <: Exception {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag parse
      */
     protected open override func getClassName(): String {
         "JsonException"
@@ -249,6 +274,7 @@ private func validateJsonExceptionPath(path: String): Unit {
  * true
  * ```
  * @group 10-application 应用 API
+ * @tag options
  */
 public enum JsonUnknownFieldPolicy {
     /** 类型化解码时跳过 codec 不认识的字段。
@@ -276,6 +302,7 @@ public enum JsonUnknownFieldPolicy {
  * true
  * ```
  * @group 10-application 应用 API
+ * @tag options
  */
 public enum JsonDuplicateKeyPolicy {
     /** 对象中重复名称的最后一个值覆盖先前值。
@@ -293,36 +320,61 @@ public enum JsonDuplicateKeyPolicy {
  *
  * 默认忽略未知类型化字段、拒绝重复键；输入上限 64 MiB，解码后的单字符串上限 16 MiB，捕获值缓冲上限 8 MiB，容器深度上限 256。所有预算必须为正数，0 不表示无限。
  * @group 10-application 应用 API
+ * @tag options
  */
 public class JsonReadOptions {
     /**
      * 类型化 codec 处理未知对象字段的策略。
+     *
+     * @return 当前配置采用的未知字段处理策略。
      * @group 10-application 应用 API
+     * @tag options
      */
     public let unknownFieldPolicy: JsonUnknownFieldPolicy
     /**
      * 读取同一对象内重复名称的策略。
+     *
+     * @return 当前配置采用的重复名称处理策略。
+     *
+     * @note 默认 Reject；显式改为 LastWins 才保留后值覆盖，顺序语义由调用方承担。
+     *
      * @group 10-application 应用 API
+     * @tag options
      */
     public let duplicateKeyPolicy: JsonDuplicateKeyPolicy
     /**
      * 单份文档输入的 UTF-8 字节上限；流读取不为检查此限制而预读到 EOF。
+     *
+     * @return 单份输入的 UTF-8 字节上限。
      * @group 10-application 应用 API
+     * @tag options
      */
     public let maxInputBytes: Int64
     /**
      * 单个键名或字符串解码后的 UTF-8 字节上限。
+     *
+     * @return 单个字符串解码后的 UTF-8 字节上限。
+     *
+     * @note 字符串预算在扫描该字符串时立即报错，可能先于同一文档更靠后的语法错误。
+     *
      * @group 10-application 应用 API
+     * @tag options
      */
     public let maxStringBytes: Int64
     /**
      * 需要捕获完整值时的字节缓冲上限；不是整个进程的内存限制。
+     *
+     * @return 捕获完整值时的字节缓冲上限。
      * @group 10-application 应用 API
+     * @tag options
      */
     public let maxBufferedValueBytes: Int64
     /**
      * 允许的数组和对象嵌套层数上限。
+     *
+     * @return 允许的容器嵌套层数上限。
      * @group 10-application 应用 API
+     * @tag options
      */
     public let maxDepth: Int64
     let defaultFastPath: Bool
@@ -358,6 +410,7 @@ public class JsonReadOptions {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag options
      */
     public init(
         unknownFieldPolicy!: JsonUnknownFieldPolicy = JsonUnknownFieldPolicy.Ignore,
@@ -392,7 +445,10 @@ public class JsonReadOptions {
 
     /**
      * 可以共享的不可变默认读取配置。
+     *
+     * @return 可共享的默认读取配置实例。
      * @group 10-application 应用 API
+     * @tag options
      */
     public static let defaults: JsonReadOptions = JsonReadOptions()
 
@@ -410,6 +466,7 @@ public class JsonReadOptions {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag options
      */
     public func rejectsUnknownFields(): Bool {
         match (unknownFieldPolicy) {
@@ -431,6 +488,7 @@ public class JsonReadOptions {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag options
      */
     public func rejectsDuplicateKeys(): Bool {
         match (duplicateKeyPolicy) {
@@ -524,7 +582,12 @@ func jsonStreamColumnAt(newlineOffsets: ArrayList<Int64>, offset: Int64): Int64 
  * 与存储表示无关的 JSON 只读访问接口。
  *
  * 只读访问不使底层 JsonNode 变为快照，也不提供线程安全。托管文档视图保留存储；Native 等资源后端视图依赖所属文档未关闭。需要独立可修改树时调用 materialize。
+ *
+ * @warning 托管文档视图自身保留底层存储，资源后端视图在文档关闭后失效。
+ * 直接读取 JsonNode 的视图不是可变树的快照；不支持在读取时并发修改底层节点。
+ *
  * @group 10-application 应用 API
+ * @tag value
  */
 public interface JsonValueView {
     /**
@@ -541,6 +604,7 @@ public interface JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func kind(): JsonKind
     /**
@@ -557,6 +621,7 @@ public interface JsonValueView {
      * 2
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func size(): Int64
     /**
@@ -575,6 +640,7 @@ public interface JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func element(index: Int64): Option<JsonValueView>
     /**
@@ -593,6 +659,7 @@ public interface JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func member(name: String): Option<JsonValueView>
     /**
@@ -611,6 +678,7 @@ public interface JsonValueView {
      * id
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func memberName(index: Int64): String
     /**
@@ -629,6 +697,7 @@ public interface JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func memberValue(index: Int64): JsonValueView
     /**
@@ -646,6 +715,7 @@ public interface JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func asBool(): Bool
     /**
@@ -663,6 +733,7 @@ public interface JsonValueView {
      * hello
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func asString(): String
     /**
@@ -680,6 +751,7 @@ public interface JsonValueView {
      * 42
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func asInt64(): Int64
     /**
@@ -697,6 +769,7 @@ public interface JsonValueView {
      * 42
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func asUInt64(): UInt64
     /**
@@ -714,6 +787,7 @@ public interface JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func asFloat64(): Float64
     /**
@@ -731,6 +805,7 @@ public interface JsonValueView {
      * 1.20e2
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func asNumberText(): String
     /**
@@ -750,6 +825,7 @@ public interface JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func materialize(): JsonNode
     /**
@@ -780,6 +856,7 @@ public interface JsonValueView {
      * work_limit_exceeded
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     func materialize(maxNodes: Int64): JsonNode
 }
@@ -789,6 +866,7 @@ public interface JsonValueView {
  *
  * JsonArray 和 JsonObject 可修改，插入子节点不会复制或冻结它。JsonValueView 只限制访问接口，不能隔离其他持有者的修改；deepCopy 和 materialize 才生成独立树。不要并发修改同一棵树。
  * @group 10-application 应用 API
+ * @tag value
  */
 public abstract class JsonNode <: ToString & JsonValueView {
     /**
@@ -804,6 +882,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static prop nullValue: JsonNode {
         get() {
@@ -825,6 +904,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func boolean(value: Bool): JsonNode { JsonBoolValue(value) }
     /**
@@ -841,6 +921,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * -2
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func int64(value: Int64): JsonNode { JsonIntValue(value) }
     /**
@@ -857,6 +938,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 2
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func uint64(value: UInt64): JsonNode { JsonUIntValue(value) }
     /**
@@ -873,6 +955,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func float64(value: Float64): JsonNode { JsonFloatValue(value) }
     /**
@@ -900,6 +983,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func number(text: String): JsonNode { JsonNumberLiteralValue(text) }
     /**
@@ -916,6 +1000,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * hello
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func string(value: String): JsonNode { JsonStringValue(value) }
     /**
@@ -931,6 +1016,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 0
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func array(): JsonArray { JsonArray() }
     /**
@@ -950,6 +1036,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func array(items: Array<JsonNode>): JsonArray { JsonArray(items) }
     /**
@@ -965,6 +1052,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 0
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func object(): JsonObject { JsonObject() }
 
@@ -995,6 +1083,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * document_too_large
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func parse(text: String, config!: JsonReadOptions = JsonReadOptions.defaults): JsonNode {
         JsonParser(text, config: config).parse()
@@ -1016,6 +1105,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * [1]
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public static func parse(bytes: Array<Byte>, config!: JsonReadOptions = JsonReadOptions.defaults): JsonNode {
         parseJsonValueFromBytes(bytes, config: config)
@@ -1049,6 +1139,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * cyclic_json_node
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func toJson(options!: JsonWriteOptions = JsonWriteOptions.defaults): String {
         freezeYJsonRuntime()
@@ -1074,6 +1165,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * [1]
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func writeJson(output: OutputStream,
         options!: JsonWriteOptions = JsonWriteOptions.defaults): Unit {
@@ -1094,6 +1186,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func kind(): JsonKind
     /**
@@ -1109,6 +1202,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 1
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func size(): Int64
 
@@ -1129,6 +1223,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func deepCopy(): JsonNode {
         deepCopyJsonNode(this)
@@ -1151,6 +1246,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func materialize(): JsonNode { deepCopyJsonNode(this) }
 
@@ -1181,6 +1277,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * work_limit_exceeded
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func materialize(maxNodes: Int64): JsonNode {
         deepCopyJsonNode(this, maxNodes)
@@ -1205,6 +1302,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func equivalentTo(other: JsonNode): Bool {
         jsonNodesEquivalent(this, other)
@@ -1226,6 +1324,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func toPrettyString(): String {
         toPrettyString("  ")
@@ -1248,6 +1347,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func toPrettyString(indent: String): String
 
@@ -1276,6 +1376,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * type_mismatch
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func asBool(): Bool {
         match (this) {
@@ -1310,6 +1411,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * number_out_of_range
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func asInt64(): Int64 {
         match (this) {
@@ -1342,6 +1444,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 42
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func asUInt64(): UInt64 {
         match (this) {
@@ -1375,6 +1478,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func asFloat64(): Float64 {
         match (this) {
@@ -1400,6 +1504,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 1.20e2
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func asNumberText(): String {
         match (this) {
@@ -1426,6 +1531,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * hello
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func asString(): String {
         match (this) {
@@ -1451,6 +1557,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 1
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func asArray(): JsonArray {
         match (this) {
@@ -1476,6 +1583,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 1
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func asObject(): JsonObject {
         match (this) {
@@ -1500,6 +1608,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func element(index: Int64): Option<JsonValueView> {
         match (asArray().get(index)) {
@@ -1524,6 +1633,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func member(name: String): Option<JsonValueView> {
         match (asObject().get(name)) {
@@ -1548,6 +1658,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * id
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func memberName(index: Int64): String { asObject().nameAt(index) }
     /**
@@ -1566,6 +1677,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func memberValue(index: Int64): JsonValueView { asObject().valueAt(index) }
 
@@ -1582,6 +1694,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public prop isNull: Bool {
         get() {
@@ -1609,6 +1722,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](key: String): JsonNode {
         asObject().get(key).getOrThrow({
@@ -1633,6 +1747,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](key: String, value!: JsonNode): Unit {
         asObject().put(key, value)
@@ -1655,6 +1770,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](key: String, value!: Bool): Unit {
         asObject().put(key, value)
@@ -1677,6 +1793,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](key: String, value!: Int64): Unit {
         asObject().put(key, value)
@@ -1699,6 +1816,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](key: String, value!: Float64): Unit {
         asObject().put(key, value)
@@ -1721,6 +1839,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * x
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](key: String, value!: Rune): Unit {
         asObject().put(key, value)
@@ -1743,6 +1862,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * hello
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](key: String, value!: String): Unit {
         asObject().put(key, value)
@@ -1765,6 +1885,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 1
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](key: String, value!: Array<JsonNode>): Unit {
         asObject().put(key, jsonNodeValue(value))
@@ -1787,6 +1908,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](index: Int64): JsonNode {
         asArray().get(index).getOrThrow({
@@ -1811,6 +1933,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](index: Int64, value!: JsonNode): Unit {
         asArray().set(index, value)
@@ -1833,6 +1956,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](index: Int64, value!: Bool): Unit {
         asArray().set(index, value)
@@ -1855,6 +1979,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](index: Int64, value!: Int64): Unit {
         asArray().set(index, value)
@@ -1877,6 +2002,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](index: Int64, value!: Float64): Unit {
         asArray().set(index, value)
@@ -1899,6 +2025,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * x
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](index: Int64, value!: Rune): Unit {
         asArray().set(index, value)
@@ -1921,6 +2048,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * hello
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](index: Int64, value!: String): Unit {
         asArray().set(index, value)
@@ -1943,6 +2071,7 @@ public abstract class JsonNode <: ToString & JsonValueView {
      * 1
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public operator func [](index: Int64, value!: Array<JsonNode>): Unit {
         asArray().set(index, jsonNodeValue(value))
@@ -2160,6 +2289,7 @@ class JsonStringValue <: JsonNode {
  *
  * 元素以引用共享；add、set 和 insert 不深复制子节点。允许重复引用，但形成循环后不能序列化、深复制或比较。
  * @group 10-application 应用 API
+ * @tag value
  */
 public class JsonArray <: JsonNode {
     private let items: ArrayList<JsonNode>
@@ -2175,6 +2305,7 @@ public class JsonArray <: JsonNode {
      * 0
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public init() {
         items = ArrayList<JsonNode>()
@@ -2196,6 +2327,7 @@ public class JsonArray <: JsonNode {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public init(items: ArrayList<JsonNode>) {
         this.items = items
@@ -2217,6 +2349,7 @@ public class JsonArray <: JsonNode {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public init(items: Array<JsonNode>) {
         this.items = ArrayList<JsonNode>(items)
@@ -2235,6 +2368,7 @@ public class JsonArray <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func kind(): JsonKind {
         JsonKind.Array
@@ -2254,6 +2388,7 @@ public class JsonArray <: JsonNode {
      * [7]
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func add(value: JsonNode): JsonArray {
         items.add(value)
@@ -2276,6 +2411,7 @@ public class JsonArray <: JsonNode {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func add<T>(value: T): JsonArray where T <: GeneratedCodecProviderV1<T> {
         add(jsonNodeValue(value))
@@ -2309,6 +2445,7 @@ public class JsonArray <: JsonNode {
      * index_out_of_bounds
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func set(index: Int64, value: JsonNode): JsonArray {
         if (index < 0 || index >= items.size) {
@@ -2336,6 +2473,7 @@ public class JsonArray <: JsonNode {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func set<T>(index: Int64, value: T): JsonArray where T <: GeneratedCodecProviderV1<T> {
         set(index, jsonNodeValue(value))
@@ -2358,6 +2496,7 @@ public class JsonArray <: JsonNode {
      * [1,2]
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func insert(index: Int64, value: JsonNode): JsonArray {
         if (index < 0 || index > items.size) {
@@ -2383,6 +2522,7 @@ public class JsonArray <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func removeAt(index: Int64): JsonNode {
         if (index < 0 || index >= items.size) {
@@ -2404,6 +2544,7 @@ public class JsonArray <: JsonNode {
      * 2
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func size(): Int64 {
         items.size
@@ -2428,6 +2569,7 @@ public class JsonArray <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func get(index: Int64): Option<JsonNode> {
         items.get(index)
@@ -2447,6 +2589,7 @@ public class JsonArray <: JsonNode {
      * [7]
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func toString(): String {
         freezeYJsonRuntime()
@@ -2469,6 +2612,7 @@ public class JsonArray <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func toPrettyString(indent: String): String {
         freezeYJsonRuntime()
@@ -2481,6 +2625,7 @@ public class JsonArray <: JsonNode {
  *
  * 名称唯一，put 已有名称时更新值并保留原位置。子节点以引用共享；移除后重新插入的名称排在末尾。
  * @group 10-application 应用 API
+ * @tag value
  */
 public class JsonObject <: JsonNode {
     private let fields: HashMap<String, JsonNode>
@@ -2497,6 +2642,7 @@ public class JsonObject <: JsonNode {
      * 0
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public init() {
         fields = HashMap<String, JsonNode>()
@@ -2522,6 +2668,7 @@ public class JsonObject <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public init(fields: HashMap<String, JsonNode>) {
         this.fields = HashMap<String, JsonNode>()
@@ -2542,6 +2689,7 @@ public class JsonObject <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func kind(): JsonKind {
         JsonKind.Object
@@ -2560,6 +2708,7 @@ public class JsonObject <: JsonNode {
      * 1
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func size(): Int64 {
         fields.size
@@ -2579,6 +2728,7 @@ public class JsonObject <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func contains(key: String): Bool {
         fields.contains(key)
@@ -2600,6 +2750,7 @@ public class JsonObject <: JsonNode {
      * {"id":7}
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func put(key: String, value: JsonNode): JsonObject {
         if (!fields.contains(key)) { names.add(key) }
@@ -2624,6 +2775,7 @@ public class JsonObject <: JsonNode {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func put<T>(key: String, value: T): JsonObject where T <: GeneratedCodecProviderV1<T> {
         put(key, jsonNodeValue(value))
@@ -2644,6 +2796,7 @@ public class JsonObject <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func get(key: String): Option<JsonNode> {
         fields.get(key)
@@ -2664,6 +2817,7 @@ public class JsonObject <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func remove(key: String): Option<JsonNode> {
         let removed = fields.remove(key)
@@ -2700,6 +2854,7 @@ public class JsonObject <: JsonNode {
      * index_out_of_bounds
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func nameAt(index: Int64): String {
         names.get(index).getOrThrow({ =>
@@ -2722,6 +2877,7 @@ public class JsonObject <: JsonNode {
      * 7
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func valueAt(index: Int64): JsonNode {
         fields.get(nameAt(index)).getOrThrow({ =>
@@ -2747,6 +2903,7 @@ public class JsonObject <: JsonNode {
      * {"id":7}
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func toString(): String {
         freezeYJsonRuntime()
@@ -2769,6 +2926,7 @@ public class JsonObject <: JsonNode {
      * true
      * ```
      * @group 10-application 应用 API
+     * @tag value
      */
     public func toPrettyString(indent: String): String {
         freezeYJsonRuntime()

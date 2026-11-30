@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one source-qualified, nine-package cjdoc documentation workspace."""
+"""Build one nine-package documentation workspace with the qualified cjdoc release."""
 from __future__ import annotations
 
 import argparse
@@ -31,7 +31,12 @@ from api_doc_repository_links import (RepositoryLink, markdown_sources, reposito
 DEFAULT_CONFIG = ROOT / 'release/cjdoc-tool.toml'
 DEFAULT_POLICY = ROOT / 'release/cjdoc-policy.toml'
 DEFAULT_OUTPUT = ROOT / 'target/api-docs'
-DOC_IR_SCHEMA = 'cjdoc.doc-ir/16'
+DOC_IR_SCHEMA = 'cjdoc.doc-ir/18'
+DOCUMENTATION_TAGS = {
+    'parse': '解析', 'serialize': '序列化', 'value': '可变树', 'document': '只读文档',
+    'codec': '编解码', 'stream': '流式', 'schema': 'Schema', 'pointer': 'Pointer',
+    'jsonpath': 'JSONPath', 'patch': 'Patch', 'native': 'Native', 'options': '选项', 'macro': '宏',
+}
 
 
 class ApiDocsError(ValueError):
@@ -184,6 +189,7 @@ def source_identity(root: pathlib.Path = ROOT) -> dict:
     paths.update(root / relative for relative in (
         'LICENSE', 'THIRD_PARTY_NOTICES.md', 'native/vendor/yyjson/LICENSE',
         'packages/yjson_macros/LICENSE'))
+    paths.update(root / 'docs/package-overviews' / f'{package.name}.md' for package in graph.packages)
     for package in graph.packages:
         paths.add(root / package.development_manifest)
         paths.add((root / package.development_manifest).parent / 'cjpm.lock')
@@ -202,7 +208,8 @@ def source_identity(root: pathlib.Path = ROOT) -> dict:
         'generate_api_docs.py', 'check_api_documentation.py', 'run_api_doc_examples.py',
         'release_graph.py', 'run_cjpm_executable.sh', 'api_doc_source_guide.py', 'api_doc_repository_links.py',
         'build_native_scanner.py', 'release_registry_rehearsal.py', 'release_temp_tree.py',
-        'stage_source_tree.py', 'check_cjdoc_qualification.py', 'validate_cangjie_sts.py'))
+        'stage_source_tree.py', 'check_cjdoc_qualification.py', 'validate_cangjie_sts.py',
+        'cangjie_ci_sdk.py'))
     files = {p.relative_to(root).as_posix(): sha256_file(p) for p in sorted(paths) if p.is_file()}
     digest = hashlib.sha256(json.dumps(files, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return {**revisions, 'sha256': digest, 'files': files,
@@ -293,6 +300,10 @@ def create_workspace(destination: pathlib.Path, *, root: pathlib.Path = ROOT,
     destination.mkdir()
     locations = {p.name: p.development_manifest.parent.as_posix() for p in graph.packages}
     locations['yjson'] = '.'
+    tag_configuration = ''.join(
+        f'\n[[metadata.tags]]\nid = {json.dumps(tag)}\n'
+        f'title = {json.dumps(title, ensure_ascii=False)}\n'
+        for tag, title in DOCUMENTATION_TAGS.items())
     for package in graph.packages:
         project = destination / locations[package.name]
         project.mkdir(parents=True, exist_ok=True)
@@ -311,6 +322,9 @@ def create_workspace(destination: pathlib.Path, *, root: pathlib.Path = ROOT,
             relative = pathlib.Path(os.path.relpath(destination / locations[dependency], project)).as_posix()
             manifest += f'{dependency} = {{ path = {json.dumps(relative)} }}\n'
         (project / 'cjpm.toml').write_text(manifest, encoding='utf-8')
+        # cjdoc reads metadata per discovered module, not from the workspace root.
+        if package.name != 'yjson':
+            (project / 'cjdoc.toml').write_text(tag_configuration, encoding='utf-8')
     root_manifest = destination / 'cjpm.toml'
     with root_manifest.open('a', encoding='utf-8') as stream:
         stream.write('\n[workspace]\nmembers = ' + json.dumps(
@@ -325,6 +339,14 @@ def create_workspace(destination: pathlib.Path, *, root: pathlib.Path = ROOT,
     (destination / 'docs').mkdir()
     pages = sorted((root / 'docs').glob('*.md'))
     configuration = '[docs]\nindex = "README.md"\n'
+    configuration += '\n[coverage]\nsymbols = 100\nparameters = 100\nreturns = 100\n'
+    configuration += tag_configuration
+    overview_directory = destination / 'docs/package-overviews'
+    overview_directory.mkdir()
+    for package in graph.packages:
+        overview = f'docs/package-overviews/{package.name}.md'
+        shutil.copyfile(root / overview, destination / overview)
+        configuration += f'\n[docs.packages.{package.name}]\noverview = "{overview}"\n'
     for page in pages:
         (destination / 'docs' / page.name).write_bytes(rewrite_repository_links(
             root, 'docs/' + page.name, sources, catalog).encode('utf-8'))
@@ -339,14 +361,14 @@ def validate_doc_ir(docs_path: pathlib.Path, *, package_names: tuple[str, ...],
                     generator_version: str, expected_macros: tuple[str, ...]) -> dict:
     document = json.loads(docs_path.read_text(encoding='utf-8'))
     if not isinstance(document, dict) or document.get('schemaVersion') != DOC_IR_SCHEMA:
-        raise ApiDocsError('cjdoc must emit Doc IR v16')
+        raise ApiDocsError('cjdoc must emit Doc IR v18')
     generator = document.get('generator', {})
     if generator.get('name') != 'cjdoc' or generator.get('version') != generator_version:
         raise ApiDocsError('docs.json generator identity mismatch')
     if document.get('configuration', {}).get('audience') != 'external':
         raise ApiDocsError('docs.json audience must be external')
     if document.get('project', {}).get('repository') is not None:
-        raise ApiDocsError('Doc IR v16 must leave the machine repository URL unavailable for this multi-repository workspace')
+        raise ApiDocsError('Doc IR v18 must leave machine source URLs unregistered for this multi-repository workspace')
     packages = document.get('packages')
     if not isinstance(packages, list) or Counter(p.get('name') for p in packages) != Counter(package_names):
         raise ApiDocsError('docs.json must contain exactly the release package graph')
@@ -355,6 +377,8 @@ def validate_doc_ir(docs_path: pathlib.Path, *, package_names: tuple[str, ...],
         raise ApiDocsError('docs.json has no declarations')
     if document.get('unsupportedDeclarations') != []:
         raise ApiDocsError('unsupported declarations are forbidden in the current documentation candidate')
+    if document.get('unboundSemanticDeclarations') != []:
+        raise ApiDocsError('unbound semantic declarations are forbidden in the current documentation candidate')
     diagnostics = document.get('diagnostics')
     if not isinstance(diagnostics, list):
         raise ApiDocsError('docs.json diagnostics must be an array')
@@ -508,7 +532,7 @@ def validate_agent_result(result: subprocess.CompletedProcess, *, mcp: bool = Fa
         response = response.get('structuredContent', {})
     else:
         response = json.loads(result.stdout)
-    if (response.get('schemaVersion') != 'cjdoc.query-result/1'
+    if (response.get('schemaVersion') != 'cjdoc.query-result/4'
             or response.get('status') not in ('ok', 'ambiguous', 'source_incomplete')
             or not response.get('result', {}).get('items')):
         raise ApiDocsError('actual Agent snapshot reader did not return documentation matches')
@@ -627,7 +651,7 @@ def generate(*, cjdoc_binary: pathlib.Path, output: pathlib.Path,
     policy = tomllib.loads(policy_path.read_text(encoding='utf-8'))
     if (policy.get('schema_version') != 2 or policy.get('doc_ir_schema') != DOC_IR_SCHEMA
             or policy.get('audience') != 'external' or policy.get('allowed_unsupported') != []):
-        raise ApiDocsError('cjdoc policy must require external Doc IR v16 with no unsupported declarations')
+        raise ApiDocsError('cjdoc policy must require external Doc IR v18 with no unsupported declarations')
     graph = load_release_graph()
     output = output.resolve()
     if output.exists() or output.is_symlink():
@@ -642,14 +666,16 @@ def generate(*, cjdoc_binary: pathlib.Path, output: pathlib.Path,
         freeze_sources(ROOT, frozen, before)
         workspace = work / 'workspace'
         create_workspace(workspace, root=frozen, revisions=before)
-        standard_configuration = work / 'standard-cjdoc.toml'
-        shutil.copyfile(workspace / 'cjdoc.toml', standard_configuration)
         environment = os.environ.copy()
         environment['cjHeapSize'] = '2GB'
         documentation_stack()
+        run_generator([str(binary), 'check', '--project', str(workspace)],
+                      environment, work / 'check.log')
+        standard_configuration = work / 'standard-cjdoc.toml'
+        shutil.copyfile(workspace / 'cjdoc.toml', standard_configuration)
         base_command = [str(binary), 'generate', '--project', str(workspace),
                         '--audience', 'external', '--include-path-dependencies', '--jobs', '1', '--no-cache']
-        # IR16 has one project repository. A normal source guide records the two
+        # IR18 source repositories stay unregistered. A normal guide records the two
         # actual repositories without inventing machine source URLs or changing digests.
         preliminary = work / 'quality-standard'
         run_generator(base_command + ['--format', 'json', '--format', 'coverage',
@@ -697,6 +723,7 @@ def generate(*, cjdoc_binary: pathlib.Path, output: pathlib.Path,
             json.dumps(quality_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         required = ('html/index.html', 'html/agent/manifest.json', 'html/agent/docs.json',
                     'html/agent-full-index.json', 'html/llms-full.txt', 'html/search-index.json',
+                    'html/llms.txt', 'html/symbol-index.json',
                     'html/navigation-index.json', 'html/concepts/guides/api-source-index.html',
                     'markdown/index.md', 'coverage/quality.json', '.cjdoc-output.json')
         for path in required:
@@ -728,19 +755,20 @@ def generate(*, cjdoc_binary: pathlib.Path, output: pathlib.Path,
                     'sourceRevision': config['source_revision'], 'binarySha256': binary_sha,
                     'qualification': {
                         'configSha256': sha256_file(config_path),
-                        'buildReceiptSha256': sha256_file(binary.parent / 'qualification.json'),
-                        'sourceArchiveSha256': config['source_archive_sha256'],
-                        'compileOptions': config['compile_options'], 'buildCommand': config['build_command'],
-                        'stdxVariant': config['stdx_variant'], 'stdxSha256': config['stdx_sha256'],
-                        'toolchainBinarySha256': {'cjc': config['cjc_sha256'], 'cjpm': config['cjpm_sha256']},
-                        'buildPolicySha256': config['build_policy_sha256'],
-                        'buildWrapperSha256': config['build_wrapper_sha256']}},
+                        'releaseTag': config['release_tag'],
+                        'releaseAssetSha256': config['release_asset_sha256'],
+                        'binarySha256': binary_sha,
+                        'sourceRevision': config['source_revision'],
+                        'sourceTree': config['source_tree'],
+                        'declaredStdxDigest': config['declared_stdx_digest'],
+                        'manifestFilesVerified': json.loads(
+                            (binary.parent / 'qualification.json').read_text(encoding='utf-8'))['manifestFilesVerified']}},
                     'packages': [{'name': p.name, 'role': p.role, 'stability': p.stability} for p in graph.packages],
                     'maintainerInterfaces': interface_inventory, 'sourceGuide': source_guide,
                     'standardQuality': quality_evidence, 'htmlFileLinks': file_links,
                     'applicationBindings': application_bindings,
                     'renderedGroups': rendered_groups,
-                    'sourceUrlPolicy': 'Doc IR16 machine source URL unavailable; exact repository links are an ordinary source guide',
+                    'sourceUrlPolicy': 'Doc IR v18 machine source URLs stay unregistered; exact repository links are an ordinary source guide',
                     'agentReading': agent_reading, 'consumerSources': 'consumer-sources',
                     'exampleChecking': {
                         'builtinCompiler': 'not-run: per-example consumer profiles and more than 256 examples require the external runner',

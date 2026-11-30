@@ -6,7 +6,7 @@
 ## 1. 固定候选版本
 
 当前准备九包 `0.2.0` 候选，记录主仓与独立宏仓的精确提交、发布图、工具链及版本。
-本轮只交付候选、cjdoc 工具发布与 Pages，不发布 yjson 九包或创建其 tag。
+本轮只交付候选与文档站点，不发布 yjson 九包或创建其 tag；cjdoc 工具由上游发布。
 以下打包和发布步骤供另行授权的正式发布使用。
 发布期间不混入未经评审的公开 API、C ABI 或生成代码接口变化。
 
@@ -20,9 +20,11 @@
 的 `cjc-version` 下限同步为 `1.2.0`。证据记录实际 `cjc`、`cjpm`、SDK 安装回执、归档摘要
 和可执行文件摘要。daily 或旧 SDK 不能替代这一资格检查。
 
-API 文档工具固定为 cjdoc `0.7.7`。升级工具时，先完成上游发布及源码资格验证，再将准确的
-源码提交、归档摘要和二进制证据写入工具配置。未完成这些步骤时，不得记录为工具已发布或资格已通过。
-归档、可执行文件和 Action 均按真实来源记录校验和或完整 SHA。
+API 文档工具固定为官方 cjdoc `0.7.8` Linux x64 发行资产。升级工具时，先确认上游已发布该
+版本及其资产摘要，再把发行标签、归档摘要、可执行文件摘要和发行方声明的 SDK/stdx 身份写入
+工具配置，并由安装器核对包内文件清单与 `--version` 输出。未完成这些步骤时，不得记录为工具
+已发布或资格已通过。归档、可执行文件和 Action 均按真实来源记录校验和或完整 SHA。
+工具配置与校验模型见 [API 文档维护指南](api-documentation.md)。
 
 整个 `0.x` 阶段不保证 patch 或 minor 之间的 API、ABI、生成代码或旧 SDK 兼容。
 每项破坏性变更仍须说明影响、给出迁移方法并取得用户确认。发布检查保留当前 API 差异评审、
@@ -124,19 +126,26 @@ scripts/ci_fresh_checkout.sh
 
 ## 5. 生成 API 文档并部署 Pages
 
-使用前述任务目录，从固定源码构建并验证 cjdoc，再生成九包统一站点：
+使用前述任务目录，安装并校验官方 cjdoc 发行资产，再生成九包统一站点：
 
 ```terminal
-cjdoc_path=$(scripts/codex_cangjie_env python3 scripts/prepare_cjdoc.py)
-scripts/codex_cangjie_env python3 scripts/generate_api_docs.py \
-  --cjdoc "$cjdoc_path" \
-  --output "$release_task/api-docs"
-scripts/codex_cangjie_env python3 scripts/run_api_doc_examples.py "$release_task/api-docs"
+t="$HOME/.cjv/toolchains/sts-1.2.0"
+source "$t/envsetup.sh"
+export CANGJIE_SDK_ROOT="$t" CANGJIE_HOME="$t"
+export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.0/dynamic/stdx"
+export PATH="$t/bin:$t/tools/bin:$PATH"
+ulimit -s 131072
+python3 scripts/validate_cangjie_sts.py --check-installed
+cjdoc_path=$(python3 scripts/prepare_cjdoc.py --cache-dir "$release_task/cjdoc")
+python3 scripts/check_cjdoc_qualification.py --binary "$cjdoc_path"
+python3 scripts/generate_api_docs.py --cjdoc "$cjdoc_path" --output "$release_task/api-docs"
+python3 scripts/run_api_doc_examples.py "$release_task/api-docs"
 python3 scripts/check_api_documentation.py "$release_task/api-docs"
 ```
 
-目标必须不存在。站点以根目录 `index.html` 为入口。候选要求 HTML、Markdown、Doc IR v16、
-质量报告与完整 Agent 离线包，并实测 `query` 和 stdio MCP。应用范围中文契约与逐入口
+目标必须不存在。站点以根目录 `index.html` 为入口。候选要求 HTML、Markdown、Doc IR v18、
+质量报告与完整 Agent 离线包，并实测 `query` 和 stdio MCP。生成前由 `cjdoc check` 执行
+workspace 配置与 `[coverage]` 门槛（符号、参数、返回说明各 100%）。应用范围中文契约与逐入口
 可执行示例的规则见 [API 文档维护指南](api-documentation.md)。解析限制必须精确记录，
 不为旧 URL、旧 Doc IR 或旧目录建立兼容层。
 
