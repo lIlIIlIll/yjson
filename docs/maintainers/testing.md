@@ -51,8 +51,13 @@ Linux 测试矩阵和 Windows/macOS Pure 矩阵均显式使用 `-O2`，不自动
 各平台须记录实际工具链、命令、退出码和首次失败；本地结果不代表托管三平台通过。
 显式优化级别覆盖只用于单独诊断，不改变发布资格要求。
 
+固定 nightly 会把内置 Float codec 的接口调用错误绑定到测试包的手写 codec。
+`core`、`registry-rehearsal` 和 Windows/macOS Pure 门禁仅为根测试包加
+`--fno-chir-devirtualization`，继续使用 `-O2` 并执行全部用例。
+库、其他测试包、消费方示例及 STS 验证不使用此开关。换用其他 nightly 时不自动沿用。
+
 Linux 托管 `core` 和 `registry-rehearsal` 保留 16 GiB 临时 swap，以应对完整根包编译的内存峰值。
-工作流只清理本 job 创建的 swap 文件，不改已有 swap、`-O2`、优化 pass 或测试集合。
+工作流只清理本 job 创建的 swap 文件，不改已有 swap、`-O2` 或测试集合。
 本地执行 `scripts/ci_job.sh` 不会调整宿主机 swap。
 托管 `core` 与 `registry-rehearsal` 的 job 时限为 90 分钟，供根包编译、测试及 swap 清理完成；
 `registry-rehearsal` 还须依次完成九包构建与 registry 消费验证。

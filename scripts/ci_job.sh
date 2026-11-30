@@ -70,6 +70,14 @@ PY
     return "$status"
 }
 
+run_root_tests() {
+    if [[ -n "${YJSON_CI_SDK_ROOT:-}" ]]; then
+        python3 "$repo/scripts/cangjie_ci_sdk.py" --test-root
+    else
+        cjpm test --no-color
+    fi
+}
+
 stage_modules() {
     python3 "$repo/scripts/release_package_stage.py" "$modules" --development
 }
@@ -197,7 +205,7 @@ case "$job" in
         ;;
     core)
         require_cangjie
-        (cd "$repo" && cjpm test --no-color)
+        (cd "$repo" && run_root_tests)
         ;;
     pure-platform)
         require_cangjie
@@ -209,7 +217,7 @@ case "$job" in
         fi
         # A failing test is not an infrastructure retry. Propagate the first
         # failure while honoring any explicit dependency optimization override.
-        run_with_dependency_override "$repo" cjpm test --no-color
+        run_with_dependency_override "$repo" run_root_tests
         run_with_dependency_override "$repo/packages/yjson_algorithms" \
             cjpm test --no-color
         ;;
@@ -281,7 +289,7 @@ case "$job" in
         cp -a "$candidate" "$diagnostic"
         PYTHONDONTWRITEBYTECODE=1 \
             python3 "$diagnostic/scripts/check_api_inventory.py"
-        run_with_dependency_override "$diagnostic" cjpm test --no-color
+        run_with_dependency_override "$diagnostic" run_root_tests
         rehearsal="$modules/registry-rehearsal"
         registry_args=()
         if [[ -n "${YJSON_CI_DEPENDENCY_OVERRIDE:-}" ]]; then

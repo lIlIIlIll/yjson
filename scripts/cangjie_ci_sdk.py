@@ -163,6 +163,29 @@ def identity() -> dict:
     return observed
 
 
+def run_root_tests() -> int:
+    command = ['cjpm', 'test', '--no-color']
+    if read_pin()['version'] != '1.3.0-alpha.20261129001031':
+        return subprocess.run(command, check=False).returncode
+
+    manifest = pathlib.Path('cjpm.toml')
+    original = manifest.read_bytes()
+    config = tomllib.loads(original.decode('utf-8'))
+    if (config['package']['name'] != 'yjson' or config['package']['compile-option'] != '-O2'
+            or 'test' in config.get('profile', {})):
+        raise ValueError('nightly root test workaround requires the default yjson -O2 test profile')
+
+    # This nightly devirtualizes imported Float codecs to the wrong test-local
+    # implementations. Only the separately compiled test package needs the flag.
+    profile = b'\n[profile.test.build]\ncompile-option = "-O2 --fno-chir-devirtualization"\n'
+    print('Nightly yjson test package: -O2 --fno-chir-devirtualization', flush=True)
+    try:
+        manifest.write_bytes(original + b'\n' + profile)
+        return subprocess.run(command, check=False).returncode
+    finally:
+        manifest.write_bytes(original)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
@@ -170,12 +193,15 @@ def main() -> int:
     action.add_argument('--validate-version')
     action.add_argument('--install', type=pathlib.Path)
     action.add_argument('--check-installed', action='store_true')
+    action.add_argument('--test-root', action='store_true')
     args = parser.parse_args()
     try:
         if args.install:
             setup(args.install.resolve())
         elif args.check_installed:
             print(json.dumps(identity(), sort_keys=True))
+        elif args.test_root:
+            return run_root_tests()
         else:
             version = read_pin()['version']
             if args.validate_version is not None and args.validate_version != version:
