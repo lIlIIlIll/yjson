@@ -186,6 +186,7 @@ class CandidateCiWiringTests(unittest.TestCase):
             )
             restage_marker = candidate / "unexpected-restage"
             registry_marker = candidate / "registry-args"
+            diagnostic_marker = candidate / "diagnostic-root-ran"
             write_executable(
                 scripts / "release_temp_tree.py",
                 f"""
@@ -224,23 +225,32 @@ class CandidateCiWiringTests(unittest.TestCase):
                 """,
             )
             for command in ("cjc", "cjpm"):
-                fake_cangjie_tool(fake_bin / command, ': > .diagnostic-build' if command == "cjpm" else "")
+                action = ""
+                if command == "cjpm":
+                    action = ': > .diagnostic-build; : > "$YJSON_TEST_DIAGNOSTIC"'
+                fake_cangjie_tool(fake_bin / command, action)
             env = os.environ.copy()
             env["PATH"] = str(fake_bin) + os.pathsep + env["PATH"]
             env["YJSON_TEST_MARKER"] = str(registry_marker)
-            subprocess.run(
-                ["bash", str(scripts / "ci_job.sh"), "registry-rehearsal"],
-                cwd=ROOT,
-                env=env,
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-            self.assertFalse(restage_marker.exists())
-            self.assertFalse((candidate / ".diagnostic-build").exists())
-            recorded = registry_marker.read_text(encoding="utf-8")
-            self.assertIn("--require-clean-candidate", recorded)
-            self.assertIn(f"--candidate-root {candidate}", recorded)
+            env["YJSON_TEST_DIAGNOSTIC"] = str(diagnostic_marker)
+            for phase in ([], ["artifacts"]):
+                with self.subTest(phase=phase):
+                    registry_marker.unlink(missing_ok=True)
+                    diagnostic_marker.unlink(missing_ok=True)
+                    subprocess.run(
+                        ["bash", str(scripts / "ci_job.sh"), "registry-rehearsal", *phase],
+                        cwd=ROOT,
+                        env=env,
+                        check=True,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertFalse(restage_marker.exists())
+                    self.assertFalse((candidate / ".diagnostic-build").exists())
+                    self.assertEqual(diagnostic_marker.exists(), not phase)
+                    recorded = registry_marker.read_text(encoding="utf-8")
+                    self.assertIn("--require-clean-candidate", recorded)
+                    self.assertIn(f"--candidate-root {candidate}", recorded)
 
 class CiGateRegressionTests(unittest.TestCase):
     """Exercise real gate entrypoints with isolated inputs, not copies of their logic."""
