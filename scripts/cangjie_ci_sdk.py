@@ -169,6 +169,8 @@ def run_root_tests(phase: str) -> int:
         command += ['--no-run', '--verbose']
     elif phase == 'run':
         command += ['--skip-build']
+    elif os.environ.get('YJSON_CI_TRACE_ROOT_BUILD') == '1':
+        command += ['--verbose']
     if read_pin()['version'] != '1.3.0-alpha.20261129001031':
         return subprocess.run(command, check=False).returncode
 

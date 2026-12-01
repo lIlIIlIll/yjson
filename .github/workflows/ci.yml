@@ -235,8 +235,13 @@ jobs:
           ulimit -s
           echo "cangjie_optimization=$YJSON_CI_DEPENDENCY_OVERRIDE"
           swap_file=
+          core_monitor=
           swap_active=false
           cleanup_root_swap() {
+            if [[ -n "$core_monitor" ]]; then
+              kill "$core_monitor" 2>/dev/null || true
+              wait "$core_monitor" 2>/dev/null || true
+            fi
             if [[ "$swap_active" == true ]]; then
               sudo swapoff "$swap_file"
             fi
@@ -255,6 +260,25 @@ jobs:
             sudo swapon "$swap_file"
             swap_active=true
             free -h
+            # Keep emitting diagnostics while the optimized compiler is silent.
+            export YJSON_CI_TRACE_ROOT_BUILD=1
+            (
+              pause=
+              trap 'if [[ -n "$pause" ]]; then kill "$pause" 2>/dev/null || true; wait "$pause" 2>/dev/null || true; fi; exit 0' TERM
+              while :; do
+                printf 'core-resource-sample %s\n' "$(date -u +%FT%TZ)"
+                awk '/^(MemAvailable|SwapFree):/' /proc/meminfo
+                awk '/^(pswpin|pswpout|oom_kill) /' /proc/vmstat
+                df -Pk "$RUNNER_TEMP" | awk 'NR == 2 {print "disk_available_KiB", $4}'
+                ps -eo comm,stat,etime,rss,pcpu | \
+                  awk 'NR == 1 || $1 ~ /^(cjpm|cjc|cjc-frontend|llc|ld\\.lld|lld)$/'
+                sleep 30 &
+                pause=$!
+                wait "$pause"
+                pause=
+              done
+            ) &
+            core_monitor=$!
           fi
           case "${{ matrix.gate }}" in
             core) scripts/ci_job.sh core staged ;;
