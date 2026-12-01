@@ -518,7 +518,11 @@ public class DirectBufferWriterTarget <: JsonDirectWriterTarget {
         for ((key, item) in values) {
             let firstEscape = jsonRawCompactStringEscapeIndex(key)
             if (firstEscape < 0) {
-                ensureAdditionalCapacity(key.size, 24)
+                let keySize = key.size
+                // Check room without adding sizes; a long key still uses checked growth.
+                if (keySize > buffer.size - used - 24) {
+                    ensureAdditionalCapacity(keySize, 24)
+                }
                 if (!first) {
                     writeRawByteNoEnsure(b',')
                 }
