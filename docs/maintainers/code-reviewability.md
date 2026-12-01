@@ -112,6 +112,48 @@
 
 公共 API、C ABI、宏指针和序列化表示均不变，不需要迁移。
 
+### 改动前后
+
+文件与函数行数对比 GitHub `main` 的 `4f7ed8e432da50e59e3104f8b3eba38cb6ef1cf2`
+和代码候选 `cc87faadcbec1941919adfad61b94fc3d489ddbc`。文件使用
+`git show <commit>:<path> | wc -l` 计数；函数从签名计到闭合花括号。
+
+| 文件 | 改动前 | 改动后 |
+| --- | ---: | ---: |
+| `src/lib_json_direct_codec.cj` | 5826 | 4269 |
+| `src/lib_json_option_codecs.cj` | — | 195 |
+| `src/lib_json_sequence_codecs.cj` | — | 819 |
+| `src/lib_json_map_codecs.cj` | — | 525 |
+| `src/lib_json_direct_writer.cj` | 4404 | 4415 |
+
+| 函数 | 改动前行号（行数） | 改动后行号（行数） |
+| --- | ---: | ---: |
+| `resolvedGeneratedCodecV1` | 2317–2322（6） | 2317–2322（6） |
+| `ArrayJsonCodec.readFastDirect` | 2804–2844（41） | 344–369（26） |
+| `ArrayJsonCodec.readFastWithCursor` | 2846–2894（49） | 371–396（26） |
+| `ArrayListJsonCodec.readFastDirect` | 3106–3146（41） | 608–633（26） |
+| `ArrayListJsonCodec.readFastWithCursor` | 3148–3196（49） | 635–660（26） |
+| `readSequenceElementsDirect` | — | 5–24（20） |
+| `readSequenceElementsWithCursor` | — | 26–56（31） |
+| `HashMapJsonCodec.readFastWithCursor` | 3847–3898（52） | 282–302（21） |
+| `HashMapJsonCodec.readCursorEntries` | — | 304–331（28） |
+| `DirectBufferWriterTarget.writeCompactInt64Map` | 505–535（31） | 505–512（8） |
+| `DirectBufferWriterTarget.writeCompactInt64MapBody` | — | 515–546（32） |
+| `DirectBufferWriterTarget.writeObjectEntryNameInt64MapNoEscape` | 1255–1267（13） | 1266–1278（13） |
+
+整数 Map 写入时将字段名、标点和对象初始容量合并预留：首字段不含逗号，只预留三个标点字节，
+后续字段预留四个。未转义键先用剩余容量判断是否容纳，避免在热循环里计算所需总长度；
+超出容量时仍使用 `main` 的溢出检查。转义键及右花括号按需扩容。
+在 STS `1.2.0` 上用临时容量探针核对首字段边界：26 字节字段名、12 个单字节键写出
+104 字节 JSON，与独立拼装的结果相同，缓冲区保持 128 字节。若把不存在的逗号也计入，
+同一预留表达式会请求 129 字节并跨过扩容阈值。
+
+### 正确性验证
+
+Linux x86_64、STS `1.2.0` 上，`bash scripts/ci_job.sh core` 通过 632 项。
+`bash scripts/ci_job.sh macro-consumer` 通过 89 项，并运行了独立的宏消费方。
+性能门禁、七库复测及其证据见[性能报告](../performance/results/pure-codec-main-review-seven-library.md)。
+
 ## 其他独立任务
 
 | 顺序 | 独立调整 | 必须保留的行为与验证 |

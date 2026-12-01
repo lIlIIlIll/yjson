@@ -1,0 +1,57 @@
+{
+  "candidate": "cc87faadcbec1941919adfad61b94fc3d489ddbc",
+  "kind": "absolute paths replaced only in measured archive payloads; raw packet retained privately",
+  "non_path_bytes_and_archive_attributes": "verified",
+  "replacements": [
+    "<device>",
+    "<procfs>",
+    "<run-root>",
+    "<sysfs>",
+    "<system-bin>",
+    "<system-lib64>",
+    "<system-lib>",
+    "<system>"
+  ],
+  "archives": [
+    {
+      "file": "pre-refactor-deep.tar.gz",
+      "original_sha256": "383b05c72e13a5b5f4756995db2858542144413f8ac3ba9be43d4a5e9d25404c",
+      "public_sha256": "581960e58912a438b0db39e523753e02b6fe8a38add3cd3c8ba28d0f59dd2fb8",
+      "members": 247,
+      "changed_payloads": 100,
+      "path_occurrences": 278
+    },
+    {
+      "file": "pure.tar.gz",
+      "original_sha256": "d613db7516133d3ebd65397191ae3d1c1179e18818acb5accc276e34c81a928b",
+      "public_sha256": "5d31c98c3a1391cb99b392f77f18d0254e3cb7161f8bde612f80342bab40105e",
+      "members": 2887,
+      "changed_payloads": 1156,
+      "path_occurrences": 1861
+    },
+    {
+      "file": "seven-library-pure-codec-main-review-batch1.tar.gz",
+      "original_sha256": "5eab2ab219def60dbcc721cbbcedff35fbc67d9bbe4aab31204559d838d0fa5f",
+      "public_sha256": "f9a3032ef2325084d13596afe1d84d42d3a46502baf6f4067a9d46af777ebd41",
+      "members": 2996,
+      "changed_payloads": 1215,
+      "path_occurrences": 1987
+    },
+    {
+      "file": "seven-library-pure-codec-main-review-batch2.tar.gz",
+      "original_sha256": "c6c47769f39b0d735eec80340d5eed7277f917055508539701518ec8d4384f3b",
+      "public_sha256": "49e892316255ec9f8d3f4454e4406fe3bfb98105752644f6862eb389776da91d",
+      "members": 2996,
+      "changed_payloads": 1215,
+      "path_occurrences": 1987
+    },
+    {
+      "file": "seven-library-pure-codec-main-review-harness.tar.gz",
+      "original_sha256": "31545abec7523834886d6533b0495d0e5aec6e97e13b0af929d0794d135ea925",
+      "public_sha256": "31545abec7523834886d6533b0495d0e5aec6e97e13b0af929d0794d135ea925",
+      "members": 5,
+      "changed_payloads": 0,
+      "path_occurrences": 0
+    }
+  ]
+}

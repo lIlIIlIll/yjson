@@ -1,0 +1,67 @@
+{
+  "artifact_identity": {
+    "cangjieJSON": {
+      "path": "harness/cjjson/target/release/unittest_bin/bench_cjjson",
+      "sha256": "b46514292b0b85f577e28ccf97c24b9b59ce44d602cb9d60d37a42f4d0c57e57"
+    },
+    "cjfast_json": {
+      "path": "cjfast-json/target/release/unittest_bin/fastjson.bench",
+      "sha256": "fe78ac0b1f536a96d672187bc2e3992fc3b0af2c82a0438e44d9d1f25df3b98b"
+    },
+    "java": "70554ab2b1e8868fdfec5731d29010b473808b0cf22d13710fcd81588da95cb3",
+    "json4cj": {
+      "path": "harness/json4cj/target/release/unittest_bin/bench_json4cj",
+      "sha256": "7b44448c49e29d88dd94e82a5d3d16d0b64bb6a80c7eb4e97915570aedeb0692"
+    },
+    "stdx_json": {
+      "path": "repo/packages/benchmarks/target/release/unittest_bin/yjson_benchmarks",
+      "sha256": "cddfbf19ff9bf20e7ae08ee44b5a846e1c5f26dc6eaf5d8b700b9905c0b2b500"
+    },
+    "yjson": {
+      "path": "repo/packages/benchmarks/target/release/unittest_bin/yjson_benchmarks",
+      "sha256": "cddfbf19ff9bf20e7ae08ee44b5a846e1c5f26dc6eaf5d8b700b9905c0b2b500"
+    }
+  },
+  "candidate": {
+    "candidate": {
+      "identity_sha256": "72523675cee32b1011e284928e43652563c371f0bbe15b0deedab5645a8da325",
+      "lockstep_manifests_sha256": "20c054599962daffa78a6e84ba5deebf16497b5f490e841a2bc5c20998c1cd79",
+      "package_version": "0.2.0",
+      "release_graph_sha256": "27fcf7286a24a009fc10e8eea89aece7286293eba91d28f23e50e69f958a248c",
+      "root_lock_sha256": "516f08c8f3f8b965abbc2ba6a802a9e33c42d242db0e503059d138b26c9ca293",
+      "root_manifest_sha256": "9a1c3a68d76825257d73d317a7711d51de57de00da172c800d58412555cb75eb"
+    },
+    "effective_harness_sha256": "54646ee9f472430782b7e7063d67b494334e5e5d11dd4ebc668e9f143185aeb3",
+    "measured_commit": "cc87faadcbec1941919adfad61b94fc3d489ddbc",
+    "product_source_sha256": "02b9eed2466add6041bc2d8f9d6ac9aff824362e108eff0b251a635a37400609",
+    "schema_version": 3
+  },
+  "corpus": {
+    "person.json": "40bd7c1d2a93fa84dca800f996ad6984eb9fb51c2654a008de979ed7f0fd06e5",
+    "records-1m.json": "da9a17a1d99e2c870afb800e184b091d2dc0f5c40fd6e193332f13df7ebde40a",
+    "records-64k.json": "1ef7144ae0eea8731fa173b4b563fd0d13e849ba79560df7a8793fad5812c168"
+  },
+  "measured_overlay": {
+    "cangjieJSON-upstream/cjpm.toml": "fa1c55174d6886176f4e1ea523fe53dc3252306672eb3876048a8bcabcccfc9c",
+    "cjfast-json/cjpm.toml": "f1a8f094c46dc44203f4b27037b3cd62e69ab7fcab6abf4fe2a62fd992a83008",
+    "cjfast-json/src/bench/cjfast_comprehensive_bench.cj": "067d791a27758e48577e413590247a72ebf6a00dc17d8fae9c10cf6a2b2cd985",
+    "harness/cjjson/cjpm.toml": "8a239540a8e57564f57604af05d51e8d9127c28748331c1379f713291f26ef07",
+    "harness/cjjson/src/bench.cj": "d19b171dabfc6fe35d79d285cd08da33a9cdad5e559b097dc4bfa21b30ffcd8c",
+    "harness/java/src/main/java/bench/OptimalJsonBench.java": "6c25767b5e3b81c084c177a87f87a8b45388d3f24259c179f0b1b8960a804129",
+    "harness/json4cj/cjpm.toml": "ccebc5e7ad435478167613ca42737c81862547fde1e73d16f64315de4777fcd6",
+    "harness/json4cj/src/bench.cj": "fccce75432b525a4660ee031a818ef38c9aca57f904efda6e29b0641682fd2f9",
+    "json4cj/json4cj-annotations/cjpm.toml": "670a6d206cd558a0792769b0b97338987e4ef0959c1e5f7e661cd6e27734aa25",
+    "json4cj/json4cj-core/cjpm.toml": "51e8c487d3d9e85d4322994fa3ae4e978a31128e275c5a2f465e652ea071e034",
+    "json4cj/json4cj-databind/cjpm.toml": "3fc5d14046064681205917fd0afdab213c87d1d6f6777c1e5efdec1c5f8d03f1",
+    "repo/benchmarks/full-seven-library/fixture-preflight-overlay.patch": "4f1350b31ab636db4b6b00410d0927f4baf1e52900657ac5f6ae5eb529d0b35d",
+    "repo/packages/benchmarks/src/bench_json_comprehensive.cj": "c8009927fb163aba1afed3a1b2870bea67ae7c2aea273c673d70adb5fd9f4966"
+  },
+  "peer_source_identity": {
+    "cangjieJSON-upstream": "3cbc88bec383ce9b2a4bddf1d19dfc2e3cdd27520ecad46caa17ee2910f80dc2",
+    "cjfast-json": "5108bbe3a7a24971d5ce15bce3f8b1d999f3728f257422dd000f125bffe3028e",
+    "harness/cjjson": "a44c2c5da5453ff52acb977b41a2594f343856515100c1dd2afa88570b5322c9",
+    "harness/java": "26fc932638449295066eae5da5ca8c0c036041e337217e5533e824e8b7840cc9",
+    "harness/json4cj": "2bb591eda367d537bc447f75dc4ccae4058f5a794c34b99ebb4ff82c58407adf",
+    "json4cj": "cfe474e19fd040b82c037ce34695c713564b19f2600ede8da8ee65189725f4ce"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "candidate": {
-    "identity_sha256": "49025a1126a147e7c21edfb55fa76c3838d391665a005d5b76ef60077f3442f4",
+    "identity_sha256": "72523675cee32b1011e284928e43652563c371f0bbe15b0deedab5645a8da325",
     "lockstep_manifests_sha256": "20c054599962daffa78a6e84ba5deebf16497b5f490e841a2bc5c20998c1cd79",
     "package_version": "0.2.0",
     "release_graph_sha256": "27fcf7286a24a009fc10e8eea89aece7286293eba91d28f23e50e69f958a248c",
@@ -8,31 +8,34 @@
     "root_manifest_sha256": "9a1c3a68d76825257d73d317a7711d51de57de00da172c800d58412555cb75eb"
   },
   "checksum_files": [
-    "pure-regression-deep-head.tar.gz",
-    "pure-regression-release.tar.gz",
-    "seven-library-regression-batch1.tar.gz",
-    "seven-library-regression-batch2.tar.gz",
-    "seven-library-regression-harness.tar.gz",
+    "canonical-report-rows.json",
+    "path-projection.json",
+    "pre-refactor-deep.tar.gz",
+    "pure.tar.gz",
+    "seven-library-pure-codec-main-review-batch1.tar.gz",
+    "seven-library-pure-codec-main-review-batch2.tar.gz",
+    "seven-library-pure-codec-main-review-harness.tar.gz",
+    "source-and-build-identity.json",
     "verification.json"
   ],
   "effective_harness_sha256": "54646ee9f472430782b7e7063d67b494334e5e5d11dd4ebc668e9f143185aeb3",
-  "evidence_dir": "benchmarks/results/full-seven-library/2026-11-30-regression",
+  "evidence_dir": "benchmarks/results/full-seven-library/pure-codec-main-review",
   "formal_archives": [
     {
-      "file": "seven-library-regression-batch1.tar.gz",
-      "root": "seven-library-regression-batch1"
+      "file": "seven-library-pure-codec-main-review-batch1.tar.gz",
+      "root": "seven-library-pure-codec-main-review-batch1"
     },
     {
-      "file": "seven-library-regression-batch2.tar.gz",
-      "root": "seven-library-regression-batch2"
+      "file": "seven-library-pure-codec-main-review-batch2.tar.gz",
+      "root": "seven-library-pure-codec-main-review-batch2"
     }
   ],
   "harness_archive": {
-    "file": "seven-library-regression-harness.tar.gz",
-    "root": "seven-library-regression-harness"
+    "file": "seven-library-pure-codec-main-review-harness.tar.gz",
+    "root": "seven-library-pure-codec-main-review-harness"
   },
-  "measured_commit": "d8fdc9e7ca42b4f5be261072cf03a993871d8ce6",
-  "product_source_sha256": "94f8304af867674d57efbf2af5e32155bf3b92d858ed5ae3d6c069997d129ad7",
-  "result_doc": "docs/performance/results/2026-11-30-regression-seven-library.md",
+  "measured_commit": "cc87faadcbec1941919adfad61b94fc3d489ddbc",
+  "product_source_sha256": "02b9eed2466add6041bc2d8f9d6ac9aff824362e108eff0b251a635a37400609",
+  "result_doc": "docs/performance/results/pure-codec-main-review-seven-library.md",
   "schema_version": 3
 }
