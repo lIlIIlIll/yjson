@@ -1,0 +1,67 @@
+name: Daily API Documentation
+
+on:
+  schedule:
+    - cron: '43 5 * * *' # UTC, after cjdoc's nightly release window
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-api-docs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  daily-api-docs:
+    name: Build nightly API documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Test nightly tool selection
+        run: python3 scripts/test_daily_api_docs.py
+      - name: Install the latest nightly SDK and matching cjdoc
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/daily_api_docs.py prepare "$RUNNER_TEMP/daily-api-docs"
+      - name: Generate and check all nine packages
+        shell: bash
+        run: |
+          DAILY_DIR="$RUNNER_TEMP/daily-api-docs"
+          export TMPDIR="$RUNNER_TEMP" TMP="$RUNNER_TEMP" TEMP="$RUNNER_TEMP"
+          source "$DAILY_DIR/sdk/cangjie/envsetup.sh"
+          export CANGJIE_SDK_ROOT="$CANGJIE_HOME"
+          export CANGJIE_STDX_PATH="$DAILY_DIR/stdx/linux_x86_64_cjnative/dynamic/stdx"
+          test -d "$CANGJIE_STDX_PATH"
+          export LD_LIBRARY_PATH="$CANGJIE_STDX_PATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          ulimit -s 131072
+          python3 scripts/daily_api_docs.py generate "$DAILY_DIR" "$RUNNER_TEMP/daily-site"
+      - name: Upload the nightly documentation preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: yjson-api-docs-daily-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/daily-site
+          if-no-files-found: error
+          retention-days: 30
+
+  pages:
+    name: Deploy Daily API Documentation
+    needs: daily-api-docs
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: pages-main
+      queue: max
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish-docs.yml
+    with:
+      channel: daily

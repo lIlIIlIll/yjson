@@ -36,6 +36,7 @@ jobs:
           YJSON_REQUIRE_UBSAN_PROBE: '1'
         run: |
           python3 scripts/test_ci_candidate_wiring.py
+          python3 scripts/test_publish_api_docs.py
           python3 scripts/test_json_pure_perf_compare.py
           python3 scripts/test_benchmark_pure_direct.py
           python3 scripts/test_release_consumer_checks.py
@@ -135,7 +136,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.gate }})
     needs: sts
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.gate == 'core' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     # Full O2 root test builds need swap and can approach an hour.
     timeout-minutes: ${{ matrix.gate == 'core' && 90 || 45 }}
     strategy:
@@ -217,6 +218,11 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
               output.write("CANGJIE_STDX_PATH=" + stdx.as_posix() + "\n")
           PY_STDX
+      - name: Set up Python 3.12 for core
+        if: matrix.gate == 'core'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       - name: Install the pinned nightly for product gates
         if: matrix.gate != 'cjdoc-qualification'
         env:
@@ -234,8 +240,13 @@ jobs:
           ulimit -s
           echo "cangjie_optimization=$YJSON_CI_DEPENDENCY_OVERRIDE"
           swap_file=
+          core_monitor=
           swap_active=false
           cleanup_root_swap() {
+            if [[ -n "$core_monitor" ]]; then
+              kill "$core_monitor" 2>/dev/null || true
+              wait "$core_monitor" 2>/dev/null || true
+            fi
             if [[ "$swap_active" == true ]]; then
               sudo swapoff "$swap_file"
             fi
@@ -254,6 +265,25 @@ jobs:
             sudo swapon "$swap_file"
             swap_active=true
             free -h
+            # Keep emitting diagnostics while the optimized compiler is silent.
+            export YJSON_CI_TRACE_ROOT_BUILD=1
+            (
+              pause=
+              trap 'if [[ -n "$pause" ]]; then kill "$pause" 2>/dev/null || true; wait "$pause" 2>/dev/null || true; fi; exit 0' TERM
+              while :; do
+                printf 'core-resource-sample %s\n' "$(date -u +%FT%TZ)"
+                awk '/^(MemAvailable|SwapFree):/' /proc/meminfo
+                awk '/^(pswpin|pswpout|oom_kill) /' /proc/vmstat
+                df -Pk "$RUNNER_TEMP" | awk 'NR == 2 {print "disk_available_KiB", $4}'
+                ps -eo comm,stat,etime,rss,pcpu | \
+                  awk 'NR == 1 || $1 ~ /^(cjpm|cjc|cjc-frontend|llc|ld[.]lld|lld)$/'
+                sleep 30 &
+                pause=$!
+                wait "$pause"
+                pause=
+              done
+            ) &
+            core_monitor=$!
           fi
           case "${{ matrix.gate }}" in
             core) scripts/ci_job.sh core staged ;;
@@ -383,14 +413,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           include-hidden-files: true
-      - name: Configure GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
-      - name: Upload API documentation
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
-        with:
-          path: target/api-docs
 
   api-doc-examples-pure:
     name: API examples (${{ matrix.os }})
@@ -444,35 +466,19 @@ jobs:
     name: Deploy API Documentation
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [api-docs, ci-required]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
     concurrency:
       group: pages-main
+      queue: max
       cancel-in-progress: false
     permissions:
       contents: read
+      actions: read
+      deployments: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Check deployment still targets main HEAD
-        id: current
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [[ "$latest" == "$GITHUB_SHA" ]]; then
-            echo 'deploy=true' >> "$GITHUB_OUTPUT"
-          else
-            echo "Skipping superseded documentation for $GITHUB_SHA; main=$latest"
-            echo 'deploy=false' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Deploy GitHub Pages
-        if: steps.current.outputs.deploy == 'true'
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+    uses: ./.github/workflows/publish-docs.yml
+    with:
+      channel: stable
 
   coverage:
     name: Core Coverage

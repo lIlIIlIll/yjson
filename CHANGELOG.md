@@ -40,6 +40,8 @@
 - 文档工具固定为官方 cjdoc `0.7.8` Linux x64 发行资产，按归档、包内清单和可执行文件摘要
   核验，不再本地构建工具源码。本轮不创建 yjson tag 或发布九个包；
   实施、性能、托管 CI 和 Pages 的实际状态见[候选实施记录](docs/implementation/cjdoc-020.md)。
+- 新增每日 API 文档预览：用最新 Nightly SDK 和匹配的 cjdoc 生成九包文档，
+  发布到 Pages 的 `/daily/`。站点根目录仍由固定 STS 和通过资格检查的 cjdoc 生成。
 - 新性能证据使用 STS `1.2.0`；Pure 基线为 SDK 迁移后、旧包装清理前的源码。旧版测量和
   兼容结果保留为历史，不外推为新候选通过或跨 SDK 性能结论。
 

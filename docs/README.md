@@ -58,7 +58,8 @@ python3 scripts/check_api_documentation.py "$doc_task/site"
 包内 33 个文件清单、发行候选收据和二进制摘要，`--version` 输出 `cjdoc 0.7.8`；生成脚本
 先运行 `cjdoc check`，再检查包信息、Doc IR 格式、错误和不支持的声明。随后执行真实消费方
 示例，完整检查通过后生成离线下载包。站点入口为输出根部的 `index.html`。
-CI 上传通过检查的文档，合并到 `main` 且全部必需门禁通过后才部署 GitHub Pages。
+正式文档只从通过全部必需门禁的 `main` push 部署至 GitHub Pages。
+Nightly 预览单独发布在 [Pages 的 `/daily/`](https://liliilill.github.io/yjson/daily/)。
 
 文档工具固定为官方 cjdoc `0.7.8` 发行资产；发行标签、源码提交、归档与可执行文件摘要见
 [工具配置](../release/cjdoc-tool.toml)，资格与交付结果见[候选实施记录](implementation/cjdoc-020.md)。

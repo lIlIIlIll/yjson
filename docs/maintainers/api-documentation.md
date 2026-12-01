@@ -347,13 +347,32 @@ cjdoc mcp --snapshot html/agent/manifest.json
 `yjson-api-docs-<run-id>-<run-attempt>` 普通 Actions artifact，配置保留 30 天；
 最终保留时长仍受仓库与组织策略约束。构建不依赖 PR 拥有 Pages 部署权限。
 
-Windows/macOS 的 Pure 示例 job 下载同次 Linux 生成的文档 artifact，执行完整应用清单中
-适用于该平台的例子，明确记录 Linux-only 条目不适用。各平台记录自己的实际 STS `1.2.0`
-工具链摘要，不复用 Linux 可执行文件或 SDK 摘要。零条执行或 profile 名称错误不能通过。
+Windows/macOS 的 Pure 示例 job 下载同次 Linux 生成的文档 artifact，执行适用于该平台的
+例子。各平台记录实际使用的固定 CI Nightly 工具链，不复用 Linux 的可执行文件或 SDK 摘要。
+零条执行或 profile 名称错误不能通过。
 
-Pages 专用 artifact 只在 `main` 的 push 构建上传。正式部署继续要求
-`api-docs` 与 `ci-required` 成功，并验证部署提交仍为 `main` HEAD。
-PR 文档构建成功不表示已发布上线，也不替代其他质量门禁。
+正式站点的根目录只从 `main` push 更新。部署要求 `api-docs` 和 `ci-required` 都成功，
+并在发布前再次确认源码提交仍是 `main` HEAD。PR 文档构建不触发部署。
+
+### Daily 预览
+
+[Daily API Documentation](../../.github/workflows/daily-docs.yml) 每天 05:43 UTC
+从默认分支生成九包 API 文档，也可在 Actions 中手动运行。它读取上游最新 Nightly SDK 版本，
+选择使用该 SDK 构建的最新 cjdoc Linux x64 预发行包，再按该包声明的 stdx 版本安装配套组件。
+若当日配套 cjdoc 尚未发布，任务失败并保留此前的成功产物，不回退到较旧 SDK。
+
+Daily 发布到 [Pages 的 `/daily/`](https://liliilill.github.io/yjson/daily/)。根目录的
+STS 文档不变；正式部署也保留此前发布的 `/daily/`。两个发布任务共用 `pages-main` 队列，
+从当前成功部署的精确运行和尝试下载整站快照，再只替换需要更新的部分。
+
+首次启用时，等 `main` 的正式部署生成首份组合快照。若 Daily 源码提交尚无已部署的
+STS 文档，Daily 只上传预览产物，不部署。组合快照保留 90 天，受仓库策略上限约束；
+若已部署的快照无法下载，发布失败，现有站点保持不变。
+
+成功构建的 **Artifacts** 仍可下载 `yjson-api-docs-daily-<run-id>-<run-attempt>`。
+在解压目录运行 `python3 -m http.server --bind localhost 8000`，再打开
+<http://localhost:8000/html/>。`daily-build.json` 记录两仓提交、工具版本、归档摘要及
+Doc IR 收集状态，部分收集的诊断保留在 `docs.json`。Daily 不执行发布版示例验收。
 
 只修改注释也应运行贡献指南要求的 API 清单和源码暂存测试；更改生成链时还必须
 完成真实的九包生成。不要将 `target/api-docs` 或临时生成脚本提交到源码仓库。
