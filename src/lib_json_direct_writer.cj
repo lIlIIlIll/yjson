@@ -503,9 +503,16 @@ public class DirectBufferWriterTarget <: JsonDirectWriterTarget {
      * @param values 要写出的键值映射。
      */
     public func writeCompactInt64Map(prefix: String, values: HashMap<String, Int64>): Unit {
-        reserveCapacity(jsonRawInt64MapReserveHint(prefix.size, values.size))
-        ensureAdditionalCapacity(prefix.size, 1)
-        copyTextNoEnsure(prefix)
+        let prefixBytes = jsonDirectBufferAddSize(prefix.size, 1)
+        let hint = jsonRawInt64MapReserveHint(prefix.size, values.size)
+        let required = if (hint >= prefixBytes) { hint } else { prefixBytes }
+        ensureAdditionalCapacity(required)
+        if (!prefix.isEmpty()) { copyTextNoEnsure(prefix) }
+        writeCompactInt64MapBody(values)
+    }
+
+    // 调用方已为左花括号留出容量；较长的键和右花括号按需扩容。
+    private func writeCompactInt64MapBody(values: HashMap<String, Int64>): Unit {
         writeRawByteNoEnsure(b'{')
         var first = true
         for ((key, item) in values) {
@@ -1255,14 +1262,14 @@ public class DirectBufferWriterTarget <: JsonDirectWriterTarget {
     public func writeObjectEntryNameInt64MapNoEscape(
         first: Bool, name: String, values: HashMap<String, Int64>
     ): Bool {
-        ensureAdditionalCapacity(name.size, 4)
+        let fieldOverhead = if (first) { 3 } else { 4 }
+        ensureAdditionalCapacity(name.size, fieldOverhead, jsonRawInt64MapReserveHint(0, values.size))
         if (!first) { writeRawByteNoEnsure(b',') }
         writeRawByteNoEnsure(b'"')
-        unsafe { name.rawData().copyTo(buffer, 0, used, name.size) }
-        used += name.size
+        copyTextNoEnsure(name)
         writeRawByteNoEnsure(b'"')
         writeRawByteNoEnsure(b':')
-        writeCompactInt64Map("", values)
+        writeCompactInt64MapBody(values)
         false
     }
 

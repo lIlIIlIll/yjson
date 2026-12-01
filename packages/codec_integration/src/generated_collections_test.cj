@@ -763,6 +763,26 @@ class GeneratedCollectionConsumerTest {
     }
 
     @TestCase
+    func generatedIntMapFieldGrowsBufferAndEscapesLongKeys(): Unit {
+        let longName = StringBuilder()
+        for (_ in 0..320) { longName.append("x") }
+        let plain = longName.toString()
+        let escaped = plain + "\"\\\n仓颉"
+        let metrics = HashMap<String, Int64>()
+        metrics.add(plain, Int64.Max)
+        metrics.add(escaped, Int64.Min)
+        let value = ExternalFastReadEnvelope(ArrayList<String>(["head"]), metrics, Some("tail"))
+
+        let encoded = YJson.toJson(value, codec: ExternalFastReadEnvelopeJson)
+        let decoded = YJson.fromJson<ExternalFastReadEnvelope>(encoded)
+        @Expect(decoded.tags[0], "head")
+        @Assert(decoded.metrics.size, 2)
+        @Expect(decoded.metrics[plain], Int64.Max)
+        @Expect(decoded.metrics[escaped], Int64.Min)
+        @Expect(decoded.nickname.getOrThrow(), "tail")
+    }
+
+    @TestCase
     func specializedFastReadPreservesFailureCodesAndPaths(): Unit {
         let tagsError = externalFastReadError(
             "{\"tags\":[\"ok\",1],\"metrics\":{},\"nickname\":\"neo\"}")

@@ -21,6 +21,9 @@
 - 修复跨文件嵌套模型的 codec 查找与初始化，保留并发首次使用和递归模型的语义写入回退；
   延迟字段状态保留具体类型，仅缓存已证明恒定的 compact 肯定能力，动态自定义能力仍实时查询。
   仅实现接口的模型不再误当作继承 JSON 对象字段。
+- 按 Option、序列和 Map 拆分 Pure 集合 codec 实现，保留公开入口、输出和错误行为。
+  维护边界见[代码检视索引](docs/maintainers/code-reviewability.md)。
+- 将紧凑整数 Map 字段的字段名与对象起始容量合并预留，保留键转义、迭代顺序和大键扩容。
 - 修复 Pure/Native/yyjson 标量类型错误及无定位 OOM 的异常分类；Schema 构造时校验未使用分支，
   URI template 检查保留 Unicode literal。逐项验收与边界见 [Issue #15 实施记录](docs/implementation/issue-15.md)。
 - 跳过未知对象按对象维护解码名称集合，保留 Reject、LastWins 和父子作用域；流式资源错误使用
