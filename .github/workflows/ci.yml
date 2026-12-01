@@ -136,7 +136,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.gate }})
     needs: sts
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.gate == 'core' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     # Full O2 root test builds need swap and can approach an hour.
     timeout-minutes: ${{ matrix.gate == 'core' && 90 || 45 }}
     strategy:
@@ -271,7 +271,7 @@ jobs:
                 awk '/^(pswpin|pswpout|oom_kill) /' /proc/vmstat
                 df -Pk "$RUNNER_TEMP" | awk 'NR == 2 {print "disk_available_KiB", $4}'
                 ps -eo comm,stat,etime,rss,pcpu | \
-                  awk 'NR == 1 || $1 ~ /^(cjpm|cjc|cjc-frontend|llc|ld\\.lld|lld)$/'
+                  awk 'NR == 1 || $1 ~ /^(cjpm|cjc|cjc-frontend|llc|ld[.]lld|lld)$/'
                 sleep 30 &
                 pause=$!
                 wait "$pause"

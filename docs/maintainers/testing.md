@@ -61,8 +61,9 @@ Linux `core`、本地 `registry-rehearsal` 和 Windows/macOS Pure 门禁仅为�
 `--fno-chir-devirtualization`，继续使用 `-O2` 并执行全部用例。
 库、其他测试包、消费方示例及 STS 验证不使用此开关。换用其他 nightly 时不自动沿用。
 
-托管 Linux `core` 使用本 job 创建并清理的 16 GiB 临时 swap，时限为 90 分钟。
-它在干净发布源树的诊断副本上核对 API 清单并执行完整 `-O2` 根测试，不重复编译同一组测试。
+托管 Linux `core` 在 Ubuntu 22.04 上运行，时限为 90 分钟。任务创建并清理 16 GiB 临时
+swap，在干净发布源树的诊断副本上核对 API 清单并执行完整 `-O2` 根测试。
+编译命令和每 30 秒采集的内存、swap、磁盘及编译进程信息写入任务日志。
 独立的 `registry-rehearsal` 门禁仍须从干净源树重建九包、核对包的可重现性并验证实际消费方。
 两项均须通过；其余 Linux matrix job 为 45 分钟。本地脚本不调整宿主机 swap。
 Windows Pure 分开记录根测试包编译（75 分钟）、运行（10 分钟）和算法测试（30 分钟）。
