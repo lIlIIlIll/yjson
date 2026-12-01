@@ -195,8 +195,10 @@ def source_identity(root: pathlib.Path = ROOT) -> dict:
         paths.add((root / package.development_manifest).parent / 'cjpm.lock')
         paths.add((root / package.development_manifest).parent / 'build.cj')
         paths.add((root / package.development_manifest).parent / 'LICENSE')
-        paths.update(p for p in (root / package.source_root).rglob('*.cj')
-                     if not p.name.endswith('_test.cj'))
+        for source in (root / package.source_root).rglob('*.cj'):
+            if not source.name.endswith('_test.cj'):
+                paths.add(source)
+                paths.add(source.with_name(source.name + '.generated.md'))
     for directory in [root / 'native', *((root / p.development_manifest).parent for p in graph.packages if p.name != 'yjson')]:
         paths.update(path for path in directory.rglob('*')
                      if path.is_file() and path.suffix in ('.c', '.h', '.cc', '.cpp', '.hpp')
@@ -315,6 +317,9 @@ def create_workspace(destination: pathlib.Path, *, root: pathlib.Path = ROOT,
             target = project / 'src' / source.relative_to(original)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
+            generated_docs = source.with_name(source.name + '.generated.md')
+            if generated_docs.is_file():
+                shutil.copyfile(generated_docs, target.with_name(generated_docs.name))
         manifest = (f'[package]\nname = {json.dumps(package.name)}\n'
                     f'version = {json.dumps(graph.version)}\ncjc-version = "1.2.0"\n'
                     'output-type = "static"\n\n[dependencies]\n')

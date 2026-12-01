@@ -92,6 +92,7 @@ src/lib_json_stream_writer.cj
 src/lib_json_target_float.cj
 src/lib_json_temporal_number_fast.cj
 src/lib_json_value.cj
+src/lib_json_value.cj.generated.md
 src/json_audit_contracts_test.cj
 src/json_boundary_test.cj
 src/json_bulk_path_test.cj
@@ -330,6 +331,7 @@ packages/yjson_backends/README.md
 packages/yjson_algorithms/cjpm.toml
 packages/yjson_algorithms/cjpm.lock
 packages/yjson_algorithms/src/lib_json_patch.cj
+packages/yjson_algorithms/src/lib_json_patch.cj.generated.md
 packages/yjson_algorithms/src/lib_json_path.cj
 packages/yjson_algorithms/src/lib_json_pointer.cj
 packages/yjson_algorithms/src/lib_json_schema.cj
