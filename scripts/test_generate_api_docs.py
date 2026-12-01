@@ -301,6 +301,16 @@ class RepositoryLinksIntegrationTest(unittest.TestCase):
             for target in ('RELEASE_NOTES.md', 'docs/maintainers/testing.md', 'docs/performance/README.md'):
                 self.assertIn('https://github.com/lIlIIlIll/yjson/blob/' + identity['revision'] + '/' + target, text)
             self.assertIn('](docs/custom-codecs.md)', text)
+            intro = text.split('\n## ', 1)[0]
+            self.assertNotIn('![', intro)
+            for label, target in (
+                ('Tests', 'https://github.com/lIlIIlIll/yjson/actions/workflows/ci.yml'),
+                ('Core Coverage', 'https://codecov.io/gh/lIlIIlIll/yjson'),
+                ('Latest historical GitHub release', 'https://github.com/lIlIIlIll/yjson/releases/latest'),
+                ('Apache License 2.0', f'https://github.com/lIlIIlIll/yjson/blob/{identity["revision"]}/LICENSE'),
+            ):
+                self.assertIn(f'[{label}]({target})', intro)
+            self.assertRegex(intro, r'\[Current candidate [^\]]+\]\(https://img\.shields\.io/badge/[^)]+\)')
         self.assertEqual((ROOT / 'README.md').read_bytes(), original)
 
     def test_workspace_has_native_coverage_tags_and_package_overviews(self):

@@ -342,6 +342,26 @@ def repository_link_catalog(root: pathlib.Path, sources: tuple[str, ...],
     return tuple(records[key] for key in sorted(records))
 
 
+_STATUS_BADGE = re.compile(
+    r'\[!\[(?P<label>[^\]\r\n]+)\]\(https?://[^()\r\n]+\)\]\((?P<target>[^()\r\n]+)\)'
+    r'|!\[(?P<alt>[^\]\r\n]+)\]\((?P<image>https?://[^()\r\n]+)\)')
+
+
+def _homepage_status_links(text: str) -> str:
+    """Keep standalone README badges readable without loading remote images."""
+    lines = text.splitlines(keepends=True)
+    literal = _literal_lines([(index, line.rstrip('\r\n')) for index, line in enumerate(lines)])
+    for index, line in enumerate(lines):
+        if index in literal:
+            continue
+        content = line.rstrip('\r\n')
+        badge = _STATUS_BADGE.fullmatch(content)
+        if badge:
+            label, target = (badge['label'], badge['target']) if badge['label'] else (badge['alt'], badge['image'])
+            lines[index] = f'[{label}]({target})' + line[len(content):]
+    return ''.join(lines)
+
+
 def rewrite_repository_links(root: pathlib.Path, source: str, sources: tuple[str, ...],
                              catalog: tuple[RepositoryLink, ...]) -> str:
     """Use only the frozen source page and its captured immutable link metadata."""
@@ -358,7 +378,7 @@ def rewrite_repository_links(root: pathlib.Path, source: str, sources: tuple[str
     if seen != set(bindings):
         raise ValueError('repository link catalog has unused frozen page bindings')
     for start, end, replacement in reversed(edits): text = text[:start] + replacement + text[end:]
-    return text
+    return _homepage_status_links(text) if source == 'README.md' else text
 
 
 class _HtmlLinks(HTMLParser):
