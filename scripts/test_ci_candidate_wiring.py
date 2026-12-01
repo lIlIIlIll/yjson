@@ -306,8 +306,9 @@ class CiGateRegressionTests(unittest.TestCase):
         self.assertIn("python3 scripts/test_json_pure_perf_compare.py", workflow)
         self.assertIn("needs: [api-docs, ci-required]", workflow)
         self.assertIn("group: pages-main", workflow)
-        self.assertIn("if: steps.current.outputs.deploy == 'true'", workflow)
-        self.assertIn("git/ref/heads/main", workflow)
+        publisher = (ROOT / ".github/workflows/publish-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("if: needs.assemble.outputs.deploy == 'true'", publisher)
+        self.assertIn("git/ref/heads/main", publisher)
         retry = ROOT / ".github/workflows/ci-retry.yml"
         self.assertFalse(retry.exists(), "unclassified automatic reruns must remain disabled")
 

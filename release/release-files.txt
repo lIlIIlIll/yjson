@@ -10,6 +10,8 @@ cjpm.toml
 cjpm.lock
 .gitignore
 .github/workflows/ci.yml
+.github/workflows/daily-docs.yml
+.github/workflows/publish-docs.yml
 codecov.yml
 coverage-baseline.toml
 .gitcode/workflows/ci.yml
@@ -180,6 +182,10 @@ scripts/test_api_doc_source_guide.py
 scripts/api_doc_repository_links.py
 scripts/generate_api_docs.py
 scripts/test_generate_api_docs.py
+scripts/daily_api_docs.py
+scripts/test_daily_api_docs.py
+scripts/publish_api_docs.py
+scripts/test_publish_api_docs.py
 scripts/check_api_documentation.py
 scripts/test_check_api_documentation.py
 scripts/release_graph.py

@@ -1,0 +1,95 @@
+name: Publish API Documentation to Pages
+
+on:
+  workflow_call:
+    inputs:
+      channel:
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  assemble:
+    name: Assemble ${{ inputs.channel }} Pages snapshot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    outputs:
+      deploy: ${{ steps.snapshot.outputs.deploy }}
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      SNAPSHOT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve the current published snapshot under the Pages lock
+        id: snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish_api_docs.py resolve "$CHANNEL"
+      - name: Download this attempt's documentation
+        if: steps.snapshot.outputs.deploy == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.channel == 'daily' && 'yjson-api-docs-daily' || 'yjson-api-docs' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/docs-input
+      - name: Download the published Pages snapshot
+        if: steps.snapshot.outputs.deploy == 'true' && steps.snapshot.outputs.name != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ steps.snapshot.outputs.name }}
+          run-id: ${{ steps.snapshot.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/docs-previous
+      - name: Combine channels without modifying the retained site
+        if: steps.snapshot.outputs.deploy == 'true'
+        env:
+          PREVIOUS_SHA: ${{ steps.snapshot.outputs.sha }}
+        run: |
+          args=()
+          if [[ -n "$PREVIOUS_SHA" ]]; then
+            args+=(--previous "$RUNNER_TEMP/docs-previous/artifact.tar" --previous-sha "$PREVIOUS_SHA")
+          fi
+          python3 scripts/publish_api_docs.py compose "$CHANNEL" \
+            "$RUNNER_TEMP/docs-input" "$RUNNER_TEMP/docs-pages" "${args[@]}"
+      - name: Upload combined Pages snapshot
+        if: steps.snapshot.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: ${{ env.SNAPSHOT }}
+          path: ${{ runner.temp }}/docs-pages
+          retention-days: 90
+
+  publish:
+    name: Publish ${{ inputs.channel }} API documentation
+    needs: assemble
+    if: needs.assemble.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Confirm combined snapshot still targets main HEAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "Not deploying superseded snapshot: source=$GITHUB_SHA, main=$latest"
+            exit 1
+          fi
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}

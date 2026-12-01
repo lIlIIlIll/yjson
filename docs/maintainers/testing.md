@@ -101,7 +101,8 @@ Linux x86_64 的 `tests` 矩阵包含：
 
 `pure-platforms` 在 Windows Server 2022 x64 和 macOS 15 arm64 上运行核心包与算法的 Pure 检查，
 不构建 Native 包。Windows 和 macOS 的 `api-doc-examples-pure` 下载同一冻结源码，用 nightly
-运行适用示例；Linux 示例由 `api-docs` 执行。Pages 仅在推送到 `main` 且所有门禁通过后部署。
+运行适用示例；Linux 示例由 `api-docs` 执行。正式 Pages 只从通过全部门禁的 `main` push 更新，
+Nightly 预览使用同一站点的 `/daily/`，见 [Daily 预览](api-documentation.md#daily-预览)。
 `coverage`、七库性能证据检查和流性能证据检查各自独立运行。
 
 `generated-change-risk` 是独立的源码变更检查。PR 或推送修改

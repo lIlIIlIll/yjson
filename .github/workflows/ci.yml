@@ -36,6 +36,7 @@ jobs:
           YJSON_REQUIRE_UBSAN_PROBE: '1'
         run: |
           python3 scripts/test_ci_candidate_wiring.py
+          python3 scripts/test_publish_api_docs.py
           python3 scripts/test_json_pure_perf_compare.py
           python3 scripts/test_benchmark_pure_direct.py
           python3 scripts/test_release_consumer_checks.py
@@ -383,14 +384,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           include-hidden-files: true
-      - name: Configure GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
-      - name: Upload API documentation
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
-        with:
-          path: target/api-docs
 
   api-doc-examples-pure:
     name: API examples (${{ matrix.os }})
@@ -444,35 +437,19 @@ jobs:
     name: Deploy API Documentation
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [api-docs, ci-required]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
     concurrency:
       group: pages-main
+      queue: max
       cancel-in-progress: false
     permissions:
       contents: read
+      actions: read
+      deployments: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Check deployment still targets main HEAD
-        id: current
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [[ "$latest" == "$GITHUB_SHA" ]]; then
-            echo 'deploy=true' >> "$GITHUB_OUTPUT"
-          else
-            echo "Skipping superseded documentation for $GITHUB_SHA; main=$latest"
-            echo 'deploy=false' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Deploy GitHub Pages
-        if: steps.current.outputs.deploy == 'true'
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+    uses: ./.github/workflows/publish-docs.yml
+    with:
+      channel: stable
 
   coverage:
     name: Core Coverage
