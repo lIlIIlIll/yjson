@@ -1,0 +1,92 @@
+{
+  "candidate": "cc87faadcbec1941919adfad61b94fc3d489ddbc",
+  "private_to_public": "verified: identical Pure replay, seven-library report rows and stability results",
+  "pure": {
+    "candidate": "cc87faadcbec1941919adfad61b94fc3d489ddbc",
+    "deep_nested": {
+      "yjsonBytesDecodeDeepNestedProfiles": {
+        "baseline": {
+          "cv_percent": 0.7880518466782165,
+          "median_ns": 118203.155078125
+        },
+        "candidate": {
+          "cv_percent": 1.155411312279531,
+          "median_ns": 117224.89953125
+        },
+        "candidate_wins": 8,
+        "improvement_percent": 0.8276052751962748,
+        "ratio": 0.9917239472480373
+      },
+      "yjsonStringDecodeDeepNestedProfiles": {
+        "baseline": {
+          "cv_percent": 1.2277737871650978,
+          "median_ns": 112202.282265625
+        },
+        "candidate": {
+          "cv_percent": 1.571216576205558,
+          "median_ns": 111357.6515625
+        },
+        "candidate_wins": 7,
+        "improvement_percent": 0.7527749757580193,
+        "ratio": 0.9924722502424198
+      }
+    },
+    "release": {
+      "large_map": {
+        "candidate_wins": 1,
+        "improvement_percent": -1.7605867851470336,
+        "ratio": 1.0176058678514703
+      },
+      "max_ratio": 1.0491942032410513,
+      "passed": true,
+      "person": {
+        "candidate_wins": 0,
+        "improvement_percent": -4.919420324105128,
+        "ratio": 1.0491942032410513
+      },
+      "preflights": 48,
+      "samples": 528,
+      "worst": "yjsonStringEncodePerson"
+    },
+    "release_projection": "5f05dd3e2dc142cff43ab7ddd47e82c1d3d4d0ed"
+  },
+  "seven_library": {
+    "archives": [
+      {
+        "file": "pre-refactor-deep.tar.gz",
+        "files": 247,
+        "sha256": "581960e58912a438b0db39e523753e02b6fe8a38add3cd3c8ba28d0f59dd2fb8"
+      },
+      {
+        "file": "pure.tar.gz",
+        "files": 2887,
+        "sha256": "5d31c98c3a1391cb99b392f77f18d0254e3cb7161f8bde612f80342bab40105e"
+      },
+      {
+        "file": "seven-library-pure-codec-main-review-batch1.tar.gz",
+        "files": 2996,
+        "sha256": "f9a3032ef2325084d13596afe1d84d42d3a46502baf6f4067a9d46af777ebd41"
+      },
+      {
+        "file": "seven-library-pure-codec-main-review-batch2.tar.gz",
+        "files": 2996,
+        "sha256": "49e892316255ec9f8d3f4454e4406fe3bfb98105752644f6862eb389776da91d"
+      },
+      {
+        "file": "seven-library-pure-codec-main-review-harness.tar.gz",
+        "files": 5,
+        "sha256": "31545abec7523834886d6533b0495d0e5aec6e97e13b0af929d0794d135ea925"
+      }
+    ],
+    "candidate": "cc87faadcbec1941919adfad61b94fc3d489ddbc",
+    "formal_cells": [
+      770,
+      770
+    ],
+    "privacy": "checked metadata and every payload: paths, identities, addresses, credentials, Git history, binaries",
+    "stable_rows_by_batch": [
+      9,
+      9
+    ]
+  }
+}

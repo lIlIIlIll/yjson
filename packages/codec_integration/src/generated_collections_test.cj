@@ -197,6 +197,29 @@ private func externalFastReadError(text: String): JsonException {
 @Test
 class GeneratedCollectionConsumerTest {
     @TestCase
+    func optionalMapOfInt64ArraysRoundTrips(): Unit {
+        let codec = JsonCodecs.option(JsonCodecs.stringMap(JsonCodecs.array(JsonCodecs.int64)))
+        let absent = YJson.fromJson("null", codec: codec)
+        @Assert(absent.isNone())
+        @Expect(YJson.toJson(absent, codec: codec), "null")
+
+        let decoded = YJson.fromJson("{\"empty\":[],\"numbers\":[7,-2]}", codec: codec).getOrThrow()
+        @Assert(decoded.size, 2)
+        @Assert(decoded["empty"].size, 0)
+        @Assert(decoded["numbers"].size, 2)
+        @Expect(decoded["numbers"][0], 7)
+        @Expect(decoded["numbers"][1], -2)
+
+        let text = YJson.toJson(Some(decoded), codec: codec)
+        let roundTrip = YJson.fromJson(text, codec: codec).getOrThrow()
+        @Assert(roundTrip.size, 2)
+        @Expect(roundTrip["empty"].size, 0)
+        @Assert(roundTrip["numbers"].size, 2)
+        @Expect(roundTrip["numbers"][0], 7)
+        @Expect(roundTrip["numbers"][1], -2)
+    }
+
+    @TestCase
     func generatedScalarRecordRoundTripsThroughCompactCodec(): Unit {
         let value = ExternalScalarRecord()
         value.i1 = 1
@@ -246,6 +269,48 @@ class GeneratedCollectionConsumerTest {
         @Assert(decoded["team"].size, 2)
         @Expect(decoded["team"][0], 1)
         @Expect(decoded["team"][1], 2)
+    }
+
+    @TestCase
+    func directAndOptionalMapSequencesPreserveOrderAndErrorIndex(): Unit {
+        let maps = JsonCodecs.stringMap(JsonCodecs.string)
+        let optionalMaps = JsonCodecs.option(maps)
+        let array = JsonCodecs.array(maps)
+        let list = JsonCodecs.arrayList(maps)
+        let optionalArray = JsonCodecs.array(optionalMaps)
+        let optionalList = JsonCodecs.arrayList(optionalMaps)
+        @Expect(YJson.fromJson("[]", codec: array).size, 0)
+        @Expect(YJson.fromJson("[]", codec: list).size, 0)
+        @Expect(YJson.fromJson("[]", codec: optionalArray).size, 0)
+        @Expect(YJson.fromJson("[]", codec: optionalList).size, 0)
+
+        let text = "[{\"x\":\"first\"},{\"x\":\"second\"}]"
+        let a = YJson.fromJson(text, codec: array)
+        let b = YJson.fromJson(text, codec: list)
+        let c = YJson.fromJson(text, codec: optionalArray)
+        let d = YJson.fromJson(text, codec: optionalList)
+        @Assert(a.size, 2)
+        @Assert(b.size, 2)
+        @Assert(c.size, 2)
+        @Assert(d.size, 2)
+        @Expect(a[0]["x"], "first")
+        @Expect(a[1]["x"], "second")
+        @Expect(b[0]["x"], "first")
+        @Expect(b[1]["x"], "second")
+        @Expect(c[0].getOrThrow()["x"], "first")
+        @Expect(c[1].getOrThrow()["x"], "second")
+        @Expect(d[0].getOrThrow()["x"], "first")
+        @Expect(d[1].getOrThrow()["x"], "second")
+
+        let duplicate = "[{\"x\":\"first\"},{\"x\":\"second\",\"\\u0078\":\"duplicate\"}]"
+        let arrayError = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: array))
+        let listError = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: list))
+        let optionalArrayError = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: optionalArray))
+        let optionalListError = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: optionalList))
+        for (error in [arrayError, listError, optionalArrayError, optionalListError]) {
+            @Expect(error.code, "duplicate_key")
+            @Expect(error.path, "/1/x")
+        }
     }
 
     @TestCase
@@ -302,6 +367,24 @@ class GeneratedCollectionConsumerTest {
         @Expect(decoded.maybeFlags.isNone())
         @Assert(decoded.maybeScores.getOrThrow().size, 2)
         @Expect(decoded.maybeScores.getOrThrow()["b"], -2.25)
+    }
+
+    @TestCase
+    func optionalMapValuesDecodeBeforeEscapedDuplicateKeysAreRejected(): Unit {
+        let codec = JsonCodecs.stringMap(JsonCodecs.option(JsonCodecs.int64))
+        let duplicate = "{\"a/~\":1,\"a\\u002f~\":2}"
+        let error = @AssertThrows[JsonException](YJson.fromJson(duplicate, codec: codec))
+        @Expect(error.code, "duplicate_key")
+        @Expect(error.path, "/a~1~0")
+
+        let options = JsonReadOptions(duplicateKeyPolicy: JsonDuplicateKeyPolicy.LastWins)
+        let decoded = YJson.fromJson(duplicate, codec: codec, options: options)
+        @Assert(decoded.size, 1)
+        @Expect(decoded["a/~"].getOrThrow(), 2)
+
+        let badValue = "{\"a/~\":1,\"a\\u002f~\":\"bad\"}"
+        let parseError = @AssertThrows[JsonException](YJson.fromJson(badValue, codec: codec))
+        @Expect(parseError.code, "parse_error")
     }
 
     @TestCase
@@ -677,6 +760,26 @@ class GeneratedCollectionConsumerTest {
         let pretty = YJson.toJson(populated, options: JsonWriteOptions.pretty())
         @Expect(pretty.contains("\n  \"tags\""))
         @Expect(YJson.fromJson<ExternalFastReadEnvelope>(pretty).nickname.getOrThrow(), "neo")
+    }
+
+    @TestCase
+    func generatedIntMapFieldGrowsBufferAndEscapesLongKeys(): Unit {
+        let longName = StringBuilder()
+        for (_ in 0..320) { longName.append("x") }
+        let plain = longName.toString()
+        let escaped = plain + "\"\\\n仓颉"
+        let metrics = HashMap<String, Int64>()
+        metrics.add(plain, Int64.Max)
+        metrics.add(escaped, Int64.Min)
+        let value = ExternalFastReadEnvelope(ArrayList<String>(["head"]), metrics, Some("tail"))
+
+        let encoded = YJson.toJson(value, codec: ExternalFastReadEnvelopeJson)
+        let decoded = YJson.fromJson<ExternalFastReadEnvelope>(encoded)
+        @Expect(decoded.tags[0], "head")
+        @Assert(decoded.metrics.size, 2)
+        @Expect(decoded.metrics[plain], Int64.Max)
+        @Expect(decoded.metrics[escaped], Int64.Min)
+        @Expect(decoded.nickname.getOrThrow(), "tail")
     }
 
     @TestCase

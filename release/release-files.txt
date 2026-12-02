@@ -35,6 +35,7 @@ docs/package-overviews/yjson_native_primitives.md
 docs/package-overviews/yjson_schema_formats.md
 docs/package-overviews/yjson_yyjson.md
 docs/maintainers/api-documentation.md
+docs/maintainers/code-reviewability.md
 docs/maintainers/native-internals.md
 docs/maintainers/repository-layout.md
 docs/maintainers/releasing.md
@@ -79,12 +80,15 @@ src/lib_json_direct_writer.cj
 src/lib_json_document.cj
 src/lib_json_fast_reader.cj
 src/lib_json_generated_support_v1.cj
+src/lib_json_map_codecs.cj
 src/lib_json_native_scanner.cj
 src/lib_json_node_semantics.cj
+src/lib_json_option_codecs.cj
 src/lib_json_parser.cj
 src/lib_json_parser_core.cj
 src/lib_json_resource_limits.cj
 src/lib_json_runtime.cj
+src/lib_json_sequence_codecs.cj
 src/lib_json_stream_parser.cj
 src/lib_json_stream_support.cj
 src/lib_json_stream_tape.cj
@@ -373,6 +377,7 @@ packages/codec_integration/cjpm.toml
 packages/codec_integration/cjpm.lock
 packages/codec_integration/src/api_documentation_contract_test.cj
 packages/codec_integration/src/codec_render_plan_consumer_test.cj
+packages/codec_integration/src/collection_codec_paths_test.cj
 packages/codec_integration/src/generated_collections_test.cj
 packages/codec_integration/src/generated_traversal_state_consumer_test.cj
 packages/codec_integration/src/issue15_macro_maps_test.cj
@@ -444,3 +449,10 @@ docs/performance/results/2026-11-30-regression-seven-library.md
 benchmarks/results/full-seven-library/2026-11-30-regression/README.md
 benchmarks/results/full-seven-library/2026-11-30-regression/checksums.txt
 benchmarks/results/full-seven-library/2026-11-30-regression/verification.json
+
+# Pure collection codec source-bound performance report
+docs/performance/results/pure-codec-main-review-seven-library.md
+benchmarks/results/full-seven-library/pure-codec-main-review/README.md
+benchmarks/results/full-seven-library/pure-codec-main-review/checksums.txt
+benchmarks/results/full-seven-library/pure-codec-main-review/path-projection.json
+benchmarks/results/full-seven-library/pure-codec-main-review/verification.json

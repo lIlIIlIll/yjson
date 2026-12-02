@@ -170,24 +170,23 @@ let name = document.root().member("name").getOrThrow().asString()
 
 ## 性能
 
-下表列出 cjdoc 0.7.8 与覆盖率回归测试合并候选第二批七库均稳定的 10 项，单位为微秒/操作、中位数。
+下表列出 Pure 集合编解码重构候选第二批中七库均稳定的 9 项，单位为微秒/操作，取中位数。
 两批各 770 个单元，仓颉测量构建使用 `-O2`；进程配置为 `cjProcessorNum=1`、
 `cjHeapSize=128MB`，七库单核绑定。源码和 SDK 身份只适用于本批测量。
 
 | Workload | yjson | stdx.json | cangjieJSON | json4cj | cjfast_json | Jackson | fastjson2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Address encode | 0.381 | 1.045 | 0.904 | 1.003 | 0.912 | 0.181 | 0.067 |
-| Address decode | 0.214 | 1.791 | 0.564 | 1.795 | 0.696 | 0.320 | 0.074 |
-| Person encode | 1.065 | 4.059 | 5.645 | 2.240 | 3.743 | 0.567 | 0.268 |
-| Person decode | 1.650 | 7.216 | 4.929 | 6.218 | 4.704 | 1.129 | 0.420 |
-| Large Array encode | 18.612 | 37.830 | 80.583 | 37.683 | 34.668 | 9.189 | 4.147 |
-| Large Array decode | 36.602 | 64.633 | 43.342 | 64.686 | 44.037 | 18.969 | 5.092 |
-| Large Map encode | 3.755 | 26.307 | 46.753 | 29.284 | 27.960 | 1.733 | 1.729 |
-| Large Map decode | 11.954 | 55.058 | 58.568 | 50.066 | 49.497 | 5.302 | 3.941 |
-| Deep Nested encode | 20.944 | 29.916 | 51.387 | 29.319 | 26.401 | 4.476 | 2.490 |
-| Deep Nested decode | 46.319 | 49.106 | 36.484 | 44.354 | 33.015 | 10.096 | 3.431 |
+| Address encode | 0.381 | 1.044 | 0.904 | 1.002 | 0.912 | 0.178 | 0.066 |
+| Address decode | 0.211 | 1.787 | 0.564 | 1.796 | 0.695 | 0.317 | 0.072 |
+| Person encode | 1.083 | 4.077 | 5.665 | 2.238 | 3.742 | 0.562 | 0.268 |
+| Person decode | 1.652 | 7.253 | 4.929 | 6.218 | 4.743 | 1.122 | 0.420 |
+| Large Array encode | 18.749 | 37.858 | 80.484 | 37.872 | 34.773 | 9.046 | 4.147 |
+| Large Array decode | 34.305 | 64.714 | 43.328 | 64.696 | 44.007 | 18.791 | 5.127 |
+| Large Map decode | 11.839 | 55.671 | 58.585 | 50.165 | 49.753 | 5.263 | 3.978 |
+| Deep Nested encode | 20.916 | 29.713 | 51.312 | 29.397 | 26.288 | 4.487 | 2.514 |
+| Deep Nested decode | 45.442 | 49.325 | 36.402 | 44.384 | 32.912 | 10.032 | 3.404 |
 
-样本波动、输入身份和独立的 Pure 对照见[七库及 Pure 复测报告](docs/performance/results/2026-11-30-regression-seven-library.md)。
+样本波动、输入身份和独立的 Pure 对照见[七库及 Pure 复测报告](docs/performance/results/pure-codec-main-review-seven-library.md)。
 这些样本不代表发布资格，也不外推到 Native、默认并发配置、其他平台或其他 SDK。
 方法见[性能文档](docs/performance/README.md)。
 
