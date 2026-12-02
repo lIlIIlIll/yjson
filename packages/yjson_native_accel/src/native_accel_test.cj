@@ -81,12 +81,20 @@ class NativeAccelPublicContractTest {
         @Expect(decoded[0], values[0])
         @Expect(decoded[2048], values[2048])
         @Expect(decoded[4095], values[4095])
+        let arrayCodec = JsonCodecs.array(JsonCodecs.int64)
+        let array = YJson.fromJson(text, codec: arrayCodec)
+        @Assert(array.size, values.size)
+        for (index in 0..values.size) {
+            @Assert(array[index], values[index])
+        }
         @Expect(String.fromUtf8(YJson.toJsonBytes(values, codec: JsonCodecs.arrayList(JsonCodecs.int64))), text)
 
         let requiresScalarBoundary = "[${Int64.Min},0,${Int64.Max}]"
         let boundary = YJson.fromJson<ArrayList<Int64>>(requiresScalarBoundary)
         @Expect(boundary[0], Int64.Min)
         @Expect(boundary[2], Int64.Max)
+        let arrayBoundary = YJson.fromJson(requiresScalarBoundary, codec: arrayCodec)
+        @Expect(arrayBoundary, [Int64.Min, 0, Int64.Max])
     }
 
     @TestCase

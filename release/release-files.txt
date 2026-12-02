@@ -377,6 +377,7 @@ packages/codec_integration/cjpm.toml
 packages/codec_integration/cjpm.lock
 packages/codec_integration/src/api_documentation_contract_test.cj
 packages/codec_integration/src/codec_render_plan_consumer_test.cj
+packages/codec_integration/src/collection_codec_paths_test.cj
 packages/codec_integration/src/generated_collections_test.cj
 packages/codec_integration/src/generated_traversal_state_consumer_test.cj
 packages/codec_integration/src/issue15_macro_maps_test.cj
