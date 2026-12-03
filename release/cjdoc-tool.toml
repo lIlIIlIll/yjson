@@ -28,22 +28,6 @@ declared_stdx_digest = "e62289d5b88af440de04a26a30c79403d024f6accfacfd96607ae409
 declared_sdk_archive_sha256 = "8c5fd944cd9cc51ee63d4a240e3ecc4f540345dae1468e8b47c927ecf2ba998f"
 declared_stdx_archive_sha256 = "c036a192e8fd4206b84ca9a94611820bc66623198975f3dff874f748d65a8b47"
 
+# SDK used by yjson CI and local qualification, not the cjdoc build identity.
 cjc_channel = "sts"
-cjc_version = "1.2.0"
-
-# Product CI SDK; cjdoc release qualification retains its pinned STS toolchain.
-[ci_sdk]
-version = "1.3.0-alpha.20261129001031"
-cjpm_version = "1.3.0-alpha.12"
-
-[ci_sdk.linux-x64]
-sdk = "2fb869b06af6b61f94f3029f608aa69acac05915a5c01a3d961c341b3e1fd648"
-stdx = "7ac36b748a6ed1fd9c5086152b4bd8d00ee8fdd5999097e6d71de0eacdab9d08"
-
-[ci_sdk.windows-x64]
-sdk = "dc2b8e3ced6724737392c36b1aad9c069af4d92b051da1d6625901836c1aaf4c"
-stdx = "740844c27cd119b542267a6bffde9e7439fbb322fb523eb7cad3be143a2798b8"
-
-[ci_sdk.mac-aarch64]
-sdk = "8cd53f16155bdaeadb7e6b4de58ce502b91efef01a5d925cad5b819a813f3c58"
-stdx = "582d61c04bbc1cfbde787b5ca08fec9887e924e4d3ff94c0ed148a24671aa31d"
+cjc_version = "1.2.1"

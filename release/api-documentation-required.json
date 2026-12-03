@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "cjcVersion": "1.2.0",
+  "cjcVersion": "1.2.1",
   "packages": [
     "yjson",
     "yjson_algorithms",

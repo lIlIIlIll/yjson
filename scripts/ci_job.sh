@@ -13,11 +13,7 @@ trap 'rm -rf "$modules"' EXIT
 require_cangjie() {
     command -v cjc >/dev/null || { echo 'cjc is required on the CI runner' >&2; exit 2; }
     command -v cjpm >/dev/null || { echo 'cjpm is required on the CI runner' >&2; exit 2; }
-    if [[ -n "${YJSON_CI_SDK_ROOT:-}" ]]; then
-        python3 "$repo/scripts/cangjie_ci_sdk.py" --check-installed >/dev/null
-    else
-        python3 "$repo/scripts/validate_cangjie_sts.py" --check-installed >/dev/null
-    fi
+    python3 "$repo/scripts/validate_cangjie_sts.py" --check-installed >/dev/null
 }
 
 dependency_override_args() {
@@ -71,14 +67,16 @@ PY
 }
 
 run_root_tests() {
-    if [[ -n "${YJSON_CI_SDK_ROOT:-}" ]]; then
-        python3 "$repo/scripts/cangjie_ci_sdk.py" --test-root "${1:-all}"
-    elif [[ $# -eq 0 ]]; then
-        cjpm test --no-color
-    else
-        echo 'split root tests require the pinned CI nightly' >&2
-        return 2
-    fi
+    case "${1-}" in
+        build) cjpm test --no-color --no-run --verbose ;;
+        run) cjpm test --no-color --skip-build ;;
+        '')
+            local -a args=(--no-color)
+            if [[ "${YJSON_CI_TRACE_ROOT_BUILD:-}" == 1 ]]; then args+=(--verbose); fi
+            cjpm test "${args[@]}"
+            ;;
+        *) echo "unknown root test phase: $1" >&2; return 2 ;;
+    esac
 }
 
 stage_modules() {

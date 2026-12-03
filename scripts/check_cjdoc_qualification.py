@@ -105,10 +105,6 @@ def _first_line(output: str) -> str:
 
 def validate_toolchain_policy(config: dict, cjc_output: str, cjpm_output: str) -> str:
     """Validate the installed toolchain versions against the pinned STS version."""
-    if os.environ.get("YJSON_CI_SDK_ROOT"):
-        raise CjdocQualificationError(
-            "cjdoc qualification requires its own pinned STS SDK, not the product CI nightly"
-        )
     expected = _pinned_sdk_version(config)
     cjc_match = CJC_STS.fullmatch(_first_line(cjc_output))
     if cjc_match is None:
@@ -191,9 +187,13 @@ def validate_release_config(config: dict) -> None:
     _required_string(config, "license_spdx")
 
     declared_sdk_version = _required_string(config, "declared_sdk_version")
-    if declared_sdk_version != _pinned_sdk_version(config):
+    if SEMANTIC_VERSION.fullmatch(declared_sdk_version) is None:
+        raise CjdocQualificationError("declared_sdk_version must be a complete STS version")
+    declared = tuple(map(int, declared_sdk_version.split(".")))
+    installed = tuple(map(int, _pinned_sdk_version(config).split(".")))
+    if declared[:2] != installed[:2] or declared > installed:
         raise CjdocQualificationError(
-            "declared_sdk_version must match the pinned STS compiler version"
+            "declared_sdk_version must be in the pinned STS series and no newer than it"
         )
     _required_sha256(config, "declared_stdx_digest")
     _required_sha256(config, "declared_sdk_archive_sha256")

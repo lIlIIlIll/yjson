@@ -84,7 +84,6 @@ def has_bound_parameter_documentation(declaration: dict, parameter: dict) -> boo
 
 def validate(document: dict, contract: dict, execution: dict | None = None, *,
              expected_source_sha256: str | None = None, expected_sdk: dict | None = None,
-             expected_cjc_version: str | None = None,
              expected_contract_sha256: str | None = None,
              require_examples: bool = True, quality: dict | None = None) -> dict:
     if document.get('schemaVersion') != 'cjdoc.doc-ir/18':
@@ -191,8 +190,7 @@ def validate(document: dict, contract: dict, execution: dict | None = None, *,
             if expected_contract_sha256 is not None and execution.get('contractSha256') != expected_contract_sha256:
                 failures.append('example execution belongs to different declaration contract')
             sdk = execution.get('sdk', {})
-            version = contract.get('cjcVersion') if expected_cjc_version is None else expected_cjc_version
-            if sdk.get('cjcVersion') != version or not nonempty(sdk.get('cjcSha256')):
+            if sdk.get('cjcVersion') != contract.get('cjcVersion') or not nonempty(sdk.get('cjcSha256')):
                 failures.append('example execution SDK identity mismatch')
             if expected_sdk is not None and sdk.get('installation') != expected_sdk:
                 failures.append('example execution SDK installation identity mismatch')
@@ -649,8 +647,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('site', type=pathlib.Path)
     parser.add_argument('--contract', type=pathlib.Path, default=DEFAULT_CONTRACT)
-    parser.add_argument('--ci-nightly', action='store_true',
-                        help='verify execution against the installed product CI nightly and matching stdx')
     args = parser.parse_args()
     try:
         document = json.loads((args.site / 'docs.json').read_text(encoding='utf-8'))
@@ -672,15 +668,8 @@ def main() -> int:
         execution_path = args.site / 'example-execution.json'
         execution = json.loads(execution_path.read_text(encoding='utf-8')) if execution_path.exists() else None
         contract = json.loads(args.contract.read_text(encoding='utf-8'))
-        example_sdk = manifest['sdk']
-        example_version = None
-        if args.ci_nightly:
-            from cangjie_ci_sdk import identity
-            example_sdk = identity()
-            example_version = example_sdk['version']
         report = validate(document, contract, execution,
-                          expected_source_sha256=manifest['source']['sha256'], expected_sdk=example_sdk,
-                          expected_cjc_version=example_version,
+                          expected_source_sha256=manifest['source']['sha256'], expected_sdk=manifest['sdk'],
                           expected_contract_sha256=manifest['source']['files']['release/api-documentation-required.json'],
                           quality=quality)
         report['renderedGroups'] = validate_rendered_groups(args.site, document, contract)

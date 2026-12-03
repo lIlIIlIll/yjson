@@ -41,8 +41,8 @@ ASSET_SHA256 = "0" * 64
 STDX_DIGEST = "e" * 64
 SDK_ARCHIVE_SHA256 = "8" * 64
 STDX_ARCHIVE_SHA256 = "c" * 64
-CJC_VERSION = "Cangjie Compiler: 1.2.0 (cjnative)"
-CJPM_VERSION = "Cangjie Project Manager: 1.2.0"
+CJC_VERSION = "Cangjie Compiler: 1.2.1 (cjnative)"
+CJPM_VERSION = "Cangjie Project Manager: 1.2.1"
 VERSIONS = {"cjc": CJC_VERSION, "cjpm": CJPM_VERSION}
 SOURCE_DIRECTORY = f"cjdoc-{VERSION}"
 BINARY_BODY = b"#!/bin/sh\nprintf '%s\\n' 'cjdoc 0.7.8'\n"
@@ -242,7 +242,7 @@ class FakeRelease:
                 declared_stdx_archive_sha256 = "{STDX_ARCHIVE_SHA256}"
 
                 cjc_channel = "sts"
-                cjc_version = "1.2.0"
+                cjc_version = "1.2.1"
             ''').lstrip(),
             encoding="utf-8",
         )

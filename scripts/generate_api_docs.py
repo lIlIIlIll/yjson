@@ -210,8 +210,7 @@ def source_identity(root: pathlib.Path = ROOT) -> dict:
         'generate_api_docs.py', 'check_api_documentation.py', 'run_api_doc_examples.py',
         'release_graph.py', 'run_cjpm_executable.sh', 'api_doc_source_guide.py', 'api_doc_repository_links.py',
         'build_native_scanner.py', 'release_registry_rehearsal.py', 'release_temp_tree.py',
-        'stage_source_tree.py', 'check_cjdoc_qualification.py', 'validate_cangjie_sts.py',
-        'cangjie_ci_sdk.py'))
+        'stage_source_tree.py', 'check_cjdoc_qualification.py', 'validate_cangjie_sts.py'))
     files = {p.relative_to(root).as_posix(): sha256_file(p) for p in sorted(paths) if p.is_file()}
     digest = hashlib.sha256(json.dumps(files, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return {**revisions, 'sha256': digest, 'files': files,

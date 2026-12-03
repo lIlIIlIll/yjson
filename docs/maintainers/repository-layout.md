@@ -68,7 +68,7 @@ Pure 核心包、宏、算法、后端接口和加速初始化包不应引入 Na
 ## API 文档生成
 
 `release/cjdoc-tool.toml` 固定官方 cjdoc `0.7.8` Linux x64 发行资产：发行标签、源码提交与
-源码树、归档与可执行文件摘要、发行方声明的 SDK/stdx 身份，以及 STS `1.2.0` 和版本输出要求。
+源码树、归档与可执行文件摘要、发行方声明的 SDK/stdx 身份。`cjc_version` 另行固定 yjson 资格检查使用的 SDK。
 `0.2.0` 文档候选使用该发行资产，由 `scripts/prepare_cjdoc.py` 安装并核对包内文件清单，不再
 本地构建工具源码。
 `release/cjdoc-policy.toml` 记录经过核对的解析限制，不用隐藏声明代替修复。
