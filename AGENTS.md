@@ -13,8 +13,8 @@
 
 ## 使用固定工具链
 
-项目、宏、文档生成、示例和托管产品 CI 使用 Cangjie STS `1.2.1`。运行 Cangjie 命令前启用该 SDK，并核对
-实际版本：
+本地发布资格、cjdoc 资格检查和正式文档生成使用 Cangjie STS `1.2.1`。GitHub 产品 CI、
+覆盖率和托管文档示例使用另行固定的 Nightly。本地运行 STS 检查前启用并核对 SDK：
 
 ```sh
 sdk="$HOME/.cjv/toolchains/sts-1.2.1"

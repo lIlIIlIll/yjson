@@ -15,8 +15,8 @@
 组评审状态必须对应发布图版本；生成器不会自动批准已分类的变更。enum 采集修正还必须绑定
 `release/0.2.0/enum-case-inventory.json`，证明记录在基线源码中已经存在。历史 `bfd29` 差异文件保留原样。
 
-产品、宏、示例、文档生成与产品 CI 使用 Cangjie STS `1.2.1` 及匹配的 stdx。
-`release/cjdoc-tool.toml` 是资格检查的精确版本来源，CI 的 `sts` job 导出同一版本。
+本地发布资格、cjdoc 资格检查和正式文档生成使用 Cangjie STS `1.2.1` 及匹配的 stdx。
+`release/cjdoc-tool.toml` 同时固定 STS 与产品 CI 的 Nightly，CI 分别导出两个版本。
 包清单中的 `cjc-version` 下限仍为 `1.2.0`，不替代资格检查。证据记录实际 `cjc`、`cjpm`、
 SDK 安装回执、归档摘要和可执行文件摘要。
 

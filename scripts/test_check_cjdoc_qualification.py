@@ -581,6 +581,11 @@ class ToolchainPolicyTest(QualificationTestCase):
                         versions=versions,
                     )
 
+    def test_rejects_product_ci_nightly_producer_environment(self) -> None:
+        with mock.patch.dict(os.environ, {"YJSON_CI_SDK_ROOT": str(self.root / "nightly")}):
+            with self.assertRaisesRegex(CjdocQualificationError, "pinned STS SDK"):
+                toolchain_versions(self.fixture.config())
+
     def test_rejects_absent_current_toolchain(self) -> None:
         with mock.patch.dict(os.environ, {"PATH": str(self.root / "empty")}):
             with self.assertRaisesRegex(CjdocQualificationError, "cannot query the current cjc"):

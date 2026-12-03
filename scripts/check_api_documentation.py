@@ -84,6 +84,7 @@ def has_bound_parameter_documentation(declaration: dict, parameter: dict) -> boo
 
 def validate(document: dict, contract: dict, execution: dict | None = None, *,
              expected_source_sha256: str | None = None, expected_sdk: dict | None = None,
+             expected_cjc_version: str | None = None,
              expected_contract_sha256: str | None = None,
              require_examples: bool = True, quality: dict | None = None) -> dict:
     if document.get('schemaVersion') != 'cjdoc.doc-ir/18':
@@ -190,7 +191,8 @@ def validate(document: dict, contract: dict, execution: dict | None = None, *,
             if expected_contract_sha256 is not None and execution.get('contractSha256') != expected_contract_sha256:
                 failures.append('example execution belongs to different declaration contract')
             sdk = execution.get('sdk', {})
-            if sdk.get('cjcVersion') != contract.get('cjcVersion') or not nonempty(sdk.get('cjcSha256')):
+            version = contract.get('cjcVersion') if expected_cjc_version is None else expected_cjc_version
+            if sdk.get('cjcVersion') != version or not nonempty(sdk.get('cjcSha256')):
                 failures.append('example execution SDK identity mismatch')
             if expected_sdk is not None and sdk.get('installation') != expected_sdk:
                 failures.append('example execution SDK installation identity mismatch')
@@ -643,10 +645,21 @@ def verify_consumer_exports(site: pathlib.Path, manifest: dict, document: dict,
             'consumerManifests': len(records)}
 
 
+def validate_nightly_sealing_inputs(manifest: dict, execution: dict | None,
+                                    producer_sdk: dict, nightly_sdk: dict) -> None:
+    """Bind the STS producer and require complete Linux consumer evidence."""
+    if not isinstance(producer_sdk, dict) or manifest.get('sdk') != producer_sdk:
+        raise ValueError('Doc IR producer SDK does not match the verified STS receipt')
+    if nightly_sdk['sdkTuple'] != 'linux-x64' or execution is None or execution.get('platform') != 'linux':
+        raise ValueError('Nightly offline sealing requires Linux SDK and example evidence')
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('site', type=pathlib.Path)
     parser.add_argument('--contract', type=pathlib.Path, default=DEFAULT_CONTRACT)
+    parser.add_argument('--ci-nightly', type=pathlib.Path, metavar='STS_SDK_RECEIPT',
+                        help='bind the STS producer receipt and verify Linux Nightly example execution')
     args = parser.parse_args()
     try:
         document = json.loads((args.site / 'docs.json').read_text(encoding='utf-8'))
@@ -668,8 +681,17 @@ def main() -> int:
         execution_path = args.site / 'example-execution.json'
         execution = json.loads(execution_path.read_text(encoding='utf-8')) if execution_path.exists() else None
         contract = json.loads(args.contract.read_text(encoding='utf-8'))
+        example_sdk = manifest['sdk']
+        example_version = None
+        if args.ci_nightly:
+            from cangjie_ci_sdk import identity
+            example_sdk = identity()
+            producer_sdk = json.loads(args.ci_nightly.read_text(encoding='utf-8'))
+            validate_nightly_sealing_inputs(manifest, execution, producer_sdk, example_sdk)
+            example_version = example_sdk['version']
         report = validate(document, contract, execution,
-                          expected_source_sha256=manifest['source']['sha256'], expected_sdk=manifest['sdk'],
+                          expected_source_sha256=manifest['source']['sha256'], expected_sdk=example_sdk,
+                          expected_cjc_version=example_version,
                           expected_contract_sha256=manifest['source']['files']['release/api-documentation-required.json'],
                           quality=quality)
         report['renderedGroups'] = validate_rendered_groups(args.site, document, contract)
