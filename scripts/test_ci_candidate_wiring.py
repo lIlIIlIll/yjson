@@ -34,11 +34,11 @@ def install_sts_fixture(root: pathlib.Path) -> None:
     shutil.copy2(ROOT / "scripts/validate_cangjie_sts.py", scripts)
     release = root / "release"
     release.mkdir(exist_ok=True)
-    (release / "cjdoc-tool.toml").write_text('cjc_version = "1.2.0"\n', encoding="utf-8")
+    (release / "cjdoc-tool.toml").write_text('cjc_version = "1.2.1"\n', encoding="utf-8")
 
 
 def fake_cangjie_tool(path: pathlib.Path, extra: str = "") -> None:
-    version = "Cangjie Compiler: 1.2.0 (cjnative)" if path.name == "cjc" else "Cangjie Project Manager: 1.2.0"
+    version = "Cangjie Compiler: 1.2.1 (cjnative)" if path.name == "cjc" else "Cangjie Project Manager: 1.2.1"
     write_executable(path, f'''#!/usr/bin/env bash
 if [[ "${{1:-}}" == "-v" || "${{1:-}}" == "--version" ]]; then
     printf '%s\\n' '{version}'
@@ -435,7 +435,7 @@ class CiGateRegressionTests(unittest.TestCase):
                 #!/usr/bin/env python3
                 import os, pathlib, sys
                 if sys.argv[1:] == ['--version']:
-                    print('Cangjie Project Manager: 1.2.0')
+                    print('Cangjie Project Manager: 1.2.1')
                     raise SystemExit(0)
                 path = pathlib.Path(os.environ['PROBE_COUNTER'])
                 count = int(path.read_text()) if path.exists() else 0
@@ -469,7 +469,7 @@ class CiGateRegressionTests(unittest.TestCase):
                         #!/usr/bin/env python3
                         import json, os, pathlib, sys
                         if sys.argv[1:] == ['--version']:
-                            print('Cangjie Project Manager: 1.2.0')
+                            print('Cangjie Project Manager: 1.2.1')
                             raise SystemExit(0)
                         assert sys.argv[1:] == ['test', '--no-color']
                         manifest = pathlib.Path.cwd() / 'cjpm.toml'
@@ -494,8 +494,33 @@ class CiGateRegressionTests(unittest.TestCase):
                     for manifest in manifests:
                         self.assertEqual(manifest.read_text(), original)
 
+    def test_split_pure_gate_builds_then_runs_the_existing_artifact(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = pathlib.Path(temporary)
+            scripts, fake, env = self.fixture(root)
+            artifact = root / "built-test"
+            completed = root / "ran-test"
+            env.update({"PROBE_ARTIFACT": str(artifact), "PROBE_COMPLETED": str(completed)})
+            fake_cangjie_tool(fake / "cjpm", r'''
+                set -eu
+                case "$*" in
+                    'test --no-color --no-run --verbose') touch "$PROBE_ARTIFACT" ;;
+                    'test --no-color --skip-build')
+                        test -f "$PROBE_ARTIFACT"
+                        touch "$PROBE_COMPLETED" ;;
+                    *) exit 46 ;;
+                esac
+            ''')
+            gate = ["bash", str(scripts / "ci_job.sh"), "pure-platform"]
+            build = self.run_command([*gate, "build-root"], env=env)
+            self.assertEqual(build.returncode, 0, build.stdout)
+            self.assertFalse(completed.exists())
+            run = self.run_command([*gate, "run-root"], env=env)
+            self.assertEqual(run.returncode, 0, run.stdout)
+            self.assertTrue(completed.exists())
+
     def test_standalone_product_gate_rejects_old_and_daily_sdk_before_build(self) -> None:
-        for version in ("1.1.3", "1.2.0-alpha.20261026040003"):
+        for version in ("1.2.0", "1.2.0-alpha.20261026040003"):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
                 root = pathlib.Path(temporary)
                 scripts, fake, env = self.fixture(root)

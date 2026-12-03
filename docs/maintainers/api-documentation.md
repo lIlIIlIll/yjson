@@ -3,7 +3,7 @@
 API 站点由固定版本的 cjdoc 发行资产从发布包图生成。资产、源码提交和校验和见
 [`release/cjdoc-tool.toml`](../../release/cjdoc-tool.toml)，解析限制见
 [`release/cjdoc-policy.toml`](../../release/cjdoc-policy.toml)。不要用系统中恰好安装的
-其他 cjdoc 版本替换这条构建链。产品、宏、示例和文档工具统一使用 STS `1.2.0`。
+其他 cjdoc 版本替换这条构建链。正式站点生成和示例检查使用 STS `1.2.1`。
 
 `0.2.0` 文档候选固定使用官方 cjdoc `0.7.8`（tag `v0.7.8`，源码
 `5c065affd2c45f61549c06808537731ce46b436b`），协议为 Doc IR v18 与 `query-result/4`。
@@ -42,20 +42,20 @@ public func checkedBudget(maxNodes: Int64): Int64 {
 
 ## 生成与验证
 
-从仓库根目录执行。本机使用 cjv 安装的 STS `1.2.0` 工具链与配套 dynamic stdx；
+从仓库根目录执行。本机使用 cjv 安装的 STS `1.2.1` 工具链与配套 dynamic stdx；
 `envsetup.sh` 必须用 `source` 加载，它会设置 `cjpm` 运行所需的 `LD_LIBRARY_PATH`：
 
 ```bash
-t="$HOME/.cjv/toolchains/sts-1.2.0"
+t="$HOME/.cjv/toolchains/sts-1.2.1"
 source "$t/envsetup.sh"
 export CANGJIE_SDK_ROOT="$t" CANGJIE_HOME="$t"
-export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.0/dynamic/stdx"
+export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.1/dynamic/stdx"
 export PATH="$t/bin:$t/tools/bin:$PATH"
 ulimit -s 131072
 python3 scripts/validate_cangjie_sts.py --check-installed
 ```
 
-最后一条命令输出 `1.2.0`。随后运行流水线单测：
+最后一条命令输出 `1.2.1`。随后运行流水线单测：
 
 ```bash
 python3 scripts/test_check_cjdoc_qualification.py
@@ -133,8 +133,8 @@ python3 scripts/check_api_documentation.py "$doc_task/site"
 `cjc`/`cjpm` 版本行，全部确定性、无时间戳。
 `scripts/check_cjdoc_qualification.py` 重新校验二进制非符号链接、可执行、
 摘要与父目录收据逐字段相等，并重跑 `--version`。本地编译器摘要不再作为资格 pin：
-资格只要求 `cjc`/`cjpm` 版本行为 STS `1.2.0`，生成器另外要求 `CANGJIE_STDX_PATH` 指向已安装的
-stdx 目录并记录实际摘要。发行二进制的运行库要求以包内清单声明为准。
+本机 `cjc` 和 `cjpm` 必须为 STS `1.2.1`。生成器核对 `CANGJIE_STDX_PATH` 并记录实际摘要。
+发行资产的 `1.2.0` 构建身份和摘要保留，安装时仍与包内清单逐项核对。
 
 同一资产不需要改 CI：`api-docs` 与 `cjdoc-qualification` job 调用同名脚本，
 `prepare_cjdoc.py` 的 `--cache-dir`/`--archive` 参数由 `scripts/ci_job.sh` 传入，
@@ -348,7 +348,7 @@ cjdoc mcp --snapshot html/agent/manifest.json
 最终保留时长仍受仓库与组织策略约束。构建不依赖 PR 拥有 Pages 部署权限。
 
 Windows/macOS 的 Pure 示例 job 下载同次 Linux 生成的文档 artifact，执行适用于该平台的
-例子。各平台记录实际使用的固定 CI Nightly 工具链，不复用 Linux 的可执行文件或 SDK 摘要。
+例子。各平台记录实际 STS 工具链的摘要，不复用 Linux 的可执行文件或 SDK 摘要。
 零条执行或 profile 名称错误不能通过。
 
 正式站点的根目录只从 `main` push 更新。部署要求 `api-docs` 和 `ci-required` 都成功，

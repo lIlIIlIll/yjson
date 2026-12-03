@@ -15,10 +15,10 @@
 组评审状态必须对应发布图版本；生成器不会自动批准已分类的变更。enum 采集修正还必须绑定
 `release/0.2.0/enum-case-inventory.json`，证明记录在基线源码中已经存在。历史 `bfd29` 差异文件保留原样。
 
-产品、宏、示例、文档与托管 CI 统一使用 Cangjie STS `1.2.0` 及匹配的 stdx。
-`release/cjdoc-tool.toml` 是 SDK 精确版本来源；CI 的 `sts` job 导出同一版本，所有包 manifest
-的 `cjc-version` 下限同步为 `1.2.0`。证据记录实际 `cjc`、`cjpm`、SDK 安装回执、归档摘要
-和可执行文件摘要。daily 或旧 SDK 不能替代这一资格检查。
+产品、宏、示例、文档生成与产品 CI 使用 Cangjie STS `1.2.1` 及匹配的 stdx。
+`release/cjdoc-tool.toml` 是资格检查的精确版本来源，CI 的 `sts` job 导出同一版本。
+包清单中的 `cjc-version` 下限仍为 `1.2.0`，不替代资格检查。证据记录实际 `cjc`、`cjpm`、
+SDK 安装回执、归档摘要和可执行文件摘要。
 
 API 文档工具固定为官方 cjdoc `0.7.8` Linux x64 发行资产。升级工具时，先确认上游已发布该
 版本及其资产摘要，再把发行标签、归档摘要、可执行文件摘要和发行方声明的 SDK/stdx 身份写入
@@ -129,10 +129,10 @@ scripts/ci_fresh_checkout.sh
 使用前述任务目录，安装并校验官方 cjdoc 发行资产，再生成九包统一站点：
 
 ```terminal
-t="$HOME/.cjv/toolchains/sts-1.2.0"
+t="$HOME/.cjv/toolchains/sts-1.2.1"
 source "$t/envsetup.sh"
 export CANGJIE_SDK_ROOT="$t" CANGJIE_HOME="$t"
-export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.0/dynamic/stdx"
+export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.1/dynamic/stdx"
 export PATH="$t/bin:$t/tools/bin:$PATH"
 ulimit -s 131072
 python3 scripts/validate_cangjie_sts.py --check-installed

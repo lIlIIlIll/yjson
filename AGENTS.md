@@ -13,21 +13,21 @@
 
 ## 使用固定工具链
 
-项目、宏、文档工具、示例和托管 CI 使用 Cangjie STS `1.2.0`。运行 Cangjie 命令前启用该 SDK，并核对
+项目、宏、文档生成、示例和托管产品 CI 使用 Cangjie STS `1.2.1`。运行 Cangjie 命令前启用该 SDK，并核对
 实际版本：
 
 ```sh
-sdk="$HOME/.cjv/toolchains/sts-1.2.0"
+sdk="$HOME/.cjv/toolchains/sts-1.2.1"
 source "$sdk/envsetup.sh"
 export CANGJIE_SDK_ROOT="$sdk" CANGJIE_HOME="$sdk"
-export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.0/dynamic/stdx"
+export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.1/dynamic/stdx"
 export PATH="$sdk/bin:$sdk/tools/bin:$PATH"
 cjc -v
 cjpm --version
 python3 scripts/validate_cangjie_sts.py --check-installed
 ```
 
-安装匹配的 stdx。daily 或较旧 SDK 的结果不能证明 STS `1.2.0` 候选通过。
+安装匹配的 stdx。daily 或较旧 SDK 的结果不能证明 STS `1.2.1` 候选通过。
 SDK 版本以 `release/cjdoc-tool.toml` 的 `cjc_version` 为统一来源。
 
 ## 保持架构和文件边界
@@ -110,7 +110,7 @@ SDK 版本以 `release/cjdoc-tool.toml` 的 `cjc_version` 为统一来源。
 - `.github/workflows/ci.yml` 的 `sts` job 从统一配置导出托管 CI 的 SDK 版本。修改通道时，同步
   `scripts/validate_cangjie_sts.py`、`release/cjdoc-tool.toml`、
   `scripts/check_cjdoc_qualification.py` 和 `release/<version>/evidence.md`。
-- STS `1.2.0` 的 Linux 与 Windows/macOS Pure CI 使用 `-O2` 执行资格检查，不沿用旧 SDK
+- Linux 与 Windows/macOS Pure CI 使用 `-O2` 执行资格检查，不沿用旧 SDK
   的 `-O1` 兜底。保留 `ulimit -s 131072` 和首次失败证据，不自动降级或重试。
   显式优化级别覆盖可用于独立诊断，但不能代替候选的 `-O2` 验证。
 - `release_temp_tree.py` 只复制 `release/release-files.txt` 中的路径。新增被发布流程执行的

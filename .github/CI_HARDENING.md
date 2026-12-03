@@ -28,9 +28,8 @@ CI 不再安装 `harden_llc.sh` 包装器。Linux 与 Windows/macOS Pure 矩阵�
 `ci-retry.yml` 自动重跑 watchdog 被移除；手工诊断需要保留第一次失败证据。
 覆盖率显式 `-O0` 插桩策略保持不变。
 
-默认 SDK 直接固定为 STS `1.2.0`，不先请求 latest，resolution 为
-`pinned-sts`。手工指定版本必须与统一固定版本一致。`Cangjie STS (pinned)` 检查名表示
-所有 GitHub 托管任务共享同一个 STS 版本。
+产品 CI 固定使用 STS `1.2.1` 和匹配的 stdx。`Cangjie SDK pins` 从 `release/cjdoc-tool.toml`
+解析版本，交给各产品 gate。手工输入只能确认该版本，不能换用 latest。
 
 当前本地 Linux 的 `-O2` 检查不能代替托管 Linux、Windows 或 macOS 的资格；
 尚未执行的托管平台仍记录为 `NOT RUN`，不能复用旧 SDK 的 `-O1` 结果。

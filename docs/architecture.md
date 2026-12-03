@@ -24,7 +24,7 @@ yjson
 `yjson_macros` 的源码仓库为 [`lIlIIlIll/yjson_macros`](https://github.com/lIlIIlIll/yjson_macros)。主
 仓库的发布清单仍记录该宏包的 lockstep 版本。仓库不发布统一导出所有功能的包。
 
-产品、宏、示例与文档工具使用 STS `1.2.0`。整个 `0.x` 阶段不保证跨版本 API、ABI、
+产品 CI、宏展开、示例与文档生成使用 STS `1.2.1`。整个 `0.x` 阶段不保证跨版本 API、ABI、
 生成代码或旧 SDK 兼容。升级时同步第一方包，并重新展开宏、编译应用。
 
 开发用的根清单只通过 `[test-dependencies]` 使用宏；核心运行时没有

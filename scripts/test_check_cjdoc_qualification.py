@@ -41,8 +41,8 @@ ASSET_SHA256 = "03200265" + "b" * 56
 STDX_DIGEST = "e62289d5" + "e" * 56
 SDK_ARCHIVE_SHA256 = "8c5fd944" + "c" * 56
 STDX_ARCHIVE_SHA256 = "c036a192" + "d" * 56
-CJC_LINE = "Cangjie Compiler: 1.2.0 (cjnative)"
-CJPM_LINE = "Cangjie Project Manager: 1.2.0"
+CJC_LINE = "Cangjie Compiler: 1.2.1 (cjnative)"
+CJPM_LINE = "Cangjie Project Manager: 1.2.1"
 
 
 def digest_of(path: pathlib.Path) -> str:
@@ -114,7 +114,7 @@ class ReleaseFixture:
             "declared_sdk_archive_sha256": SDK_ARCHIVE_SHA256,
             "declared_stdx_archive_sha256": STDX_ARCHIVE_SHA256,
             "cjc_channel": "sts",
-            "cjc_version": "1.2.0",
+            "cjc_version": "1.2.1",
         }
         fields.update(overrides)
         return "".join(
@@ -349,6 +349,8 @@ class ConfigTest(QualificationTestCase):
             ("cjc_channel", "nightly", "STS Cangjie channel"),
             ("cjc_version", "1.2.0-alpha", "pinned STS compiler version"),
             ("declared_sdk_version", "1.1.3", "declared_sdk_version"),
+            ("declared_sdk_version", "1.2.2", "declared_sdk_version"),
+            ("declared_sdk_version", "1.2.0-alpha", "declared_sdk_version"),
         ):
             with self.subTest(field=field):
                 self.fixture.write_config(**{field: value})
@@ -561,9 +563,11 @@ class ToolchainPolicyTest(QualificationTestCase):
     def test_rejects_wrong_or_non_sts_toolchain_versions(self) -> None:
         for command, output in (
             ("cjc", "Cangjie Compiler: 1.1.1 (cjnative)"),
+            ("cjc", "Cangjie Compiler: 1.2.0 (cjnative)"),
             ("cjc", "Cangjie Compiler: 1.2.0-alpha.20260829040003 (cjnative)"),
             ("cjc", ""),
             ("cjpm", "Cangjie Project Manager: 1.1.3"),
+            ("cjpm", "Cangjie Project Manager: 1.2.0"),
             ("cjpm", "Cangjie Project Manager: 1.2.0-alpha.20261026040003"),
         ):
             with self.subTest(command=command, output=output):
@@ -576,11 +580,6 @@ class ToolchainPolicyTest(QualificationTestCase):
                         manifest_files_verified=RELEASE_MANIFEST_FILE_COUNT,
                         versions=versions,
                     )
-
-    def test_rejects_product_ci_nightly_producer_environment(self) -> None:
-        with mock.patch.dict(os.environ, {"YJSON_CI_SDK_ROOT": str(self.root / "nightly")}):
-            with self.assertRaisesRegex(CjdocQualificationError, "pinned STS SDK"):
-                toolchain_versions(self.fixture.config())
 
     def test_rejects_absent_current_toolchain(self) -> None:
         with mock.patch.dict(os.environ, {"PATH": str(self.root / "empty")}):

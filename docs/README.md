@@ -3,7 +3,7 @@
 第一次使用 yjson，从项目 [README 的快速开始](../README.md#快速开始)运行一个
 `@JsonCodec` 示例。已有项目需要接入时，先看 [API 选择指南](choosing-an-api.md)。
 
-当前文档面向九包 `0.2.0` 候选，产品、宏、示例和文档工具统一使用 Cangjie STS `1.2.0`。
+当前文档面向九包 `0.2.0` 候选。产品 CI、宏展开和文档生成使用 Cangjie STS `1.2.1`。
 候选不代表已发布；实现、工具资格、示例、CI 与 Pages 的实际结果见
 [候选实施记录](implementation/cjdoc-020.md)。
 
@@ -30,14 +30,14 @@
 ## API 参考
 
 API 参考从九包发布图和源码注释生成。候选要求统一搜索、指南导航和跨包链接，并交付
-HTML、Markdown、Doc IR v18、质量报告与完整 Agent 离线包。生成前启用 STS `1.2.0`
+HTML、Markdown、Doc IR v18、质量报告与完整 Agent 离线包。生成前启用 STS `1.2.1`
 及匹配的 stdx，在磁盘上创建任务目录：
 
 ```terminal
-t="$HOME/.cjv/toolchains/sts-1.2.0"
+t="$HOME/.cjv/toolchains/sts-1.2.1"
 source "$t/envsetup.sh"
 export CANGJIE_SDK_ROOT="$t" CANGJIE_HOME="$t"
-export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.0/dynamic/stdx"
+export CANGJIE_STDX_PATH="$HOME/.cjv/stdx/sts-1.2.1/dynamic/stdx"
 export PATH="$t/bin:$t/tools/bin:$PATH"
 ulimit -s 131072
 python3 scripts/validate_cangjie_sts.py --check-installed

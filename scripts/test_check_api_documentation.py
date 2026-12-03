@@ -180,16 +180,12 @@ class DocumentationContractTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'installation identity mismatch'):
             validate(document, contract, execution, expected_sdk={'binarySha256': {'cjc': 'different'}})
 
-    def test_nightly_examples_require_the_explicit_verified_consumer_sdk(self):
+    def test_matching_installation_receipt_cannot_override_the_contract_sdk(self):
         document, contract, execution = fixture()
         nightly = {'version': '1.3.0-alpha.20261129001031', 'binarySha256': {'cjc': 'nightly'}}
         execution['sdk'] = {'cjcVersion': nightly['version'], 'cjcSha256': 'nightly', 'installation': nightly}
         with self.assertRaisesRegex(ValueError, 'SDK identity mismatch'):
             validate(document, contract, execution, expected_sdk=nightly)
-        validate(document, contract, execution, expected_sdk=nightly, expected_cjc_version=nightly['version'])
-        execution['sdk']['installation'] = {**nightly, 'stdxSha256': 'other'}
-        with self.assertRaisesRegex(ValueError, 'installation identity mismatch'):
-            validate(document, contract, execution, expected_sdk=nightly, expected_cjc_version=nightly['version'])
 
     def test_different_prelude_consumer_or_frozen_dependencies_cannot_reuse_evidence(self):
         for field in ('preludeSha256', 'profileSha256', 'consumerSha256', 'frozenSourceSha256'):

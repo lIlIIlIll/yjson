@@ -6,9 +6,10 @@
 
 ## 托管产品 CI 工具链变更
 
-产品 CI 迁移到 [nightly `1.3.0-alpha.20261129001031`](https://gitcode.com/Cangjie/nightly_build/releases/tag/1.3.0-alpha.20261129001031)；
-[统一配置](../cjdoc-tool.toml)固定 Linux x64、Windows x64、macOS arm64 对应的 SDK 和 stdx 摘要。
-本变更不替换 STS `1.2.0` 的发布、cjdoc 资格和性能证据；nightly 的托管结果按对应提交记录。
+本次配置将 GitHub 产品 CI（含 Coverage 和 API 示例）切到 STS `1.2.1` 和匹配的 stdx，
+以 [`cjc_version`](../cjdoc-tool.toml) 为准。cjdoc `0.7.8` 的原始发行身份和历史 STS `1.2.0`
+性能证据不变。上一轮使用 nightly `1.3.0-alpha.20261129001031` 的托管结果见
+[PR #30 的 CI](https://github.com/lIlIIlIll/yjson/actions/runs/46801318924)，不计入新 SDK 验收。
 
 ## 当前文档工具：cjdoc 0.7.8 发行资产
 
