@@ -39,17 +39,27 @@ python3 scripts/test_generate_api_docs.py
 
 ## 工具链选择
 
-GitHub 产品 CI 与本地发布资格固定使用 Cangjie STS `1.2.1` 和匹配的 stdx。
-`sts` job 从 `release/cjdoc-tool.toml` 解析版本；每个产品 job 安装并核对实际的工具链。
-`workflow_dispatch` 只能确认该固定版本。Linux `api-docs` 使用同一 SDK 生成 Doc IR、运行示例并打包。
+GitHub 产品 CI 固定使用 [nightly `1.3.0-alpha.20261129001031`](https://gitcode.com/Cangjie/nightly_build/releases/tag/1.3.0-alpha.20261129001031)
+与同批 stdx。`release/cjdoc-tool.toml` 的 `[ci_sdk]` 保存编译器、包管理器版本和三平台的
+SDK、stdx 归档 SHA-256。`workflow_dispatch` 的输入只能确认此固定版本，不能选 `latest`。
+`scripts/cangjie_ci_sdk.py` 校验归档后才安装并导出环境，产品门禁还检查实际执行的工具。
+
+本地发布资格与 cjdoc 资格使用 STS `1.2.1`；历史性能记录保留测量时的 SDK。Linux `api-docs` 先用
+STS 生成并冻结 Doc IR，再切换到 nightly 执行全部示例、核对消费方 SDK 身份并生成离线包。
+默认本地发布路径不会接受 nightly，CI 结果不代替 STS 发布证据。
 
 cjdoc 使用官方 `v0.7.8` Linux x64 发行资产。安装器核对归档摘要、包内 33 个文件的清单、
 发行方声明的 SDK/stdx 身份和可执行文件摘要，并实测 `--version`。
-本地 `cjc` 和 `cjpm` 均需报告 STS `1.2.1`；发行资产的原始 SDK 声明仍是 `1.2.0`。
+本地 `cjc` 和 `cjpm` 均需报告 STS `1.2.1`；cjdoc 发行资产声明的构建 SDK 仍是 `1.2.0`。
 
 Linux 测试矩阵和 Windows/macOS Pure 矩阵均显式使用 `-O2`，不自动降级为 `-O1`。
 各平台须记录实际工具链、命令、退出码和首次失败；本地结果不代表托管三平台通过。
 显式优化级别覆盖只用于单独诊断，不改变发布资格要求。
+
+固定 nightly 会把内置 Float codec 的接口调用错误绑定到测试包的手写 codec。
+Linux `core`、本地 `registry-rehearsal` 和 Windows/macOS Pure 门禁仅为根测试包加
+`--fno-chir-devirtualization`，继续使用 `-O2` 并执行全部用例。
+库、其他测试包、消费方示例及 STS 验证不使用此开关。换用其他 nightly 时不自动沿用。
 
 托管 Linux `core` 在 Ubuntu 22.04 上运行，时限为 90 分钟。任务创建并清理 16 GiB 临时
 swap，在干净发布源树的诊断副本上核对 API 清单并执行完整 `-O2` 根测试。
@@ -91,8 +101,8 @@ Linux x86_64 的 `tests` 矩阵包含：
 - `custom-native`、`yyjson-native`、Clang/GCC、sanitizer、short fuzz、yyjson co-link。
 
 `pure-platforms` 在 Windows Server 2022 x64 和 macOS 15 arm64 上运行核心包与算法的 Pure 检查，
-不构建 Native 包。Windows 和 macOS 的 `api-doc-examples-pure` 下载同一冻结源码，用同一 STS
-版本运行适用示例；Linux 示例由 `api-docs` 执行。正式 Pages 只从通过全部门禁的 `main` push 更新，
+不构建 Native 包。Windows 和 macOS 的 `api-doc-examples-pure` 下载同一冻结源码，用 nightly
+运行适用示例；Linux 示例由 `api-docs` 执行。正式 Pages 只从通过全部门禁的 `main` push 更新，
 Nightly 预览使用同一站点的 `/daily/`，见 [Daily 预览](api-documentation.md#daily-预览)。
 `coverage`、七库性能证据检查和流性能证据检查各自独立运行。
 

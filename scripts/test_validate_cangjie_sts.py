@@ -9,6 +9,8 @@ import io
 import os
 import pathlib
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -16,7 +18,6 @@ from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).with_name("validate_cangjie_sts.py")
 WORKFLOW = SCRIPT.parents[1] / ".github" / "workflows" / "ci.yml"
-SETUP_ACTION = WORKFLOW.parents[1] / "actions" / "setup-sts" / "action.yml"
 SPEC = importlib.util.spec_from_file_location("validate_cangjie_sts", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 STS = importlib.util.module_from_spec(SPEC)
@@ -109,31 +110,41 @@ class HostedWorkflowWiringTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
 
-    def test_product_jobs_install_the_exact_shared_sts_with_stdx(self) -> None:
+    def test_ci_pin_is_exact_and_independent_of_release_toolchain(self) -> None:
+        nightly = SCRIPT.with_name("cangjie_ci_sdk.py")
+        result = subprocess.run([sys.executable, str(nightly), "--print-pinned-version"],
+                                text=True, capture_output=True, check=True)
+        version = result.stdout.strip()
+        self.assertRegex(version, r"^\d+\.\d+\.\d+-alpha\.\d{14}$")
+        for invalid in ("latest", "nightly", VERSION, version + "0"):
+            with self.subTest(invalid=invalid):
+                outcome = subprocess.run([sys.executable, str(nightly), "--validate-version", invalid],
+                                         text=True, capture_output=True)
+                self.assertEqual(outcome.returncode, 2)
+                self.assertEqual(outcome.stdout, "")
+        self.assertEqual(STS.pinned_sts_version(), VERSION)
+
+    def test_product_jobs_use_nightly_without_relaxing_cjdoc_qualification(self) -> None:
         blocks = re.split(r"(?m)(?=^  [a-zA-Z0-9_-]+:\s*$)", self.workflow)
         jobs = {block.splitlines()[0].strip().rstrip(":"): block for block in blocks}
-        self.assertIn("scripts/validate_cangjie_sts.py --print-pinned-version", jobs["sts"])
-        self.assertIn('scripts/validate_cangjie_sts.py --validate-version "$REQUESTED_VERSION"', jobs["sts"])
         for name in ("tests", "pure-platforms", "api-docs", "api-doc-examples-pure", "coverage"):
             with self.subTest(job=name):
-                self.assertRegex(jobs[name], r"(?m)^    needs: .*\bsts\b")
-                self.assertIn("uses: ./.github/actions/setup-sts", jobs[name])
-                self.assertIn("version: ${{ needs.sts.outputs.version }}", jobs[name])
-        self.assertNotIn("yjson-nightly", self.workflow)
-        self.assertLess(jobs["tests"].index("python-version: '3.12'"),
-                        jobs["tests"].index("uses: ./.github/actions/setup-sts"))
-        setup = SETUP_ACTION.read_text(encoding="utf-8")
-        for required in ("channel: sts", "version: ${{ inputs.version }}",
-                         "components: stdx", "--check-installed", "--record-installation"):
-            self.assertIn(required, setup)
-
-    def test_documentation_uses_the_same_sdk_before_and_after_generation(self) -> None:
-        producer = self.workflow.split("\n  api-docs:\n")[1].split("\n  api-doc-examples-pure:\n")[0]
+                self.assertIn("EXPECTED_NIGHTLY: ${{ needs.sts.outputs.nightly }}", jobs[name])
+                self.assertIn('scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"', jobs[name])
+        for name in ("pure-platforms", "api-doc-examples-pure", "coverage"):
+            self.assertNotIn("channel: sts", jobs[name])
+        self.assertIn("os: [windows-2022, macos-15]", jobs["api-doc-examples-pure"])
+        self.assertIn("if: matrix.gate == 'cjdoc-qualification'", jobs["tests"])
+        self.assertIn("if: matrix.gate != 'cjdoc-qualification'", jobs["tests"])
+        self.assertIn("channel: sts", jobs["api-docs"])
+        self.assertIn("version: ${{ needs.sts.outputs.version }}", jobs["api-docs"])
+        producer = jobs["api-docs"]
         stages = [producer.index(command) for command in (
-            'uses: ./.github/actions/setup-sts',
+            '> "$RUNNER_TEMP/yjson-doc-sts-sdk.json"',
             'scripts/ci_job.sh api-docs generate-only',
+            'scripts/cangjie_ci_sdk.py --install "$RUNNER_TEMP/yjson-nightly"',
             'scripts/run_api_doc_examples.py target/api-docs',
-            'scripts/check_api_documentation.py target/api-docs',
+            '--ci-nightly "$RUNNER_TEMP/yjson-doc-sts-sdk.json"',
             'uses: actions/upload-artifact@',
         )]
         self.assertEqual(stages, sorted(stages))

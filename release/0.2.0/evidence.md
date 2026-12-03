@@ -6,10 +6,9 @@
 
 ## 托管产品 CI 工具链变更
 
-本次配置将 GitHub 产品 CI（含 Coverage 和 API 示例）切到 STS `1.2.1` 和匹配的 stdx，
-以 [`cjc_version`](../cjdoc-tool.toml) 为准。cjdoc `0.7.8` 的原始发行身份和历史 STS `1.2.0`
-性能证据不变。上一轮使用 nightly `1.3.0-alpha.20261129001031` 的托管结果见
-[PR #30 的 CI](https://github.com/lIlIIlIll/yjson/actions/runs/46801318924)，不计入新 SDK 验收。
+GitHub 产品 CI（含 Coverage 和托管 API 示例）恢复使用固定 Nightly `1.3.0-alpha.20261129001031`
+及其匹配 stdx。cjdoc 资格检查和正式文档生成仍使用 STS `1.2.1`。两条路径见
+[工具配置](../cjdoc-tool.toml)。cjdoc `0.7.8` 的发行身份及历史性能证据不变。
 
 ## 当前文档工具：cjdoc 0.7.8 发行资产
 

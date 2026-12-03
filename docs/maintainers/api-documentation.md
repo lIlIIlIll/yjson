@@ -3,7 +3,7 @@
 API 站点由固定版本的 cjdoc 发行资产从发布包图生成。资产、源码提交和校验和见
 [`release/cjdoc-tool.toml`](../../release/cjdoc-tool.toml)，解析限制见
 [`release/cjdoc-policy.toml`](../../release/cjdoc-policy.toml)。不要用系统中恰好安装的
-其他 cjdoc 版本替换这条构建链。正式站点生成和示例检查使用 STS `1.2.1`。
+其他 cjdoc 版本替换这条构建链。正式站点使用 STS `1.2.1` 生成；托管示例使用产品 CI 固定的 Nightly。
 
 `0.2.0` 文档候选固定使用官方 cjdoc `0.7.8`（tag `v0.7.8`，源码
 `5c065affd2c45f61549c06808537731ce46b436b`），协议为 Doc IR v18 与 `query-result/4`。
@@ -346,9 +346,11 @@ cjdoc mcp --snapshot html/agent/manifest.json
 每次成功生成并通过注释门禁后，上传
 `yjson-api-docs-<run-id>-<run-attempt>` 普通 Actions artifact，配置保留 30 天；
 最终保留时长仍受仓库与组织策略约束。构建不依赖 PR 拥有 Pages 部署权限。
+Linux job 在切换到 Nightly 前保留实际的 STS SDK 收据。离线包验收分别核对生成收据和完整的
+Linux Nightly 示例执行记录；Windows/macOS 的平台记录不能代替。
 
 Windows/macOS 的 Pure 示例 job 下载同次 Linux 生成的文档 artifact，执行适用于该平台的
-例子。各平台记录实际 STS 工具链的摘要，不复用 Linux 的可执行文件或 SDK 摘要。
+例子。各平台记录实际使用的固定 Nightly 工具链摘要，不复用 Linux 的可执行文件或 SDK 摘要。
 零条执行或 profile 名称错误不能通过。
 
 正式站点的根目录只从 `main` push 更新。部署要求 `api-docs` 和 `ci-required` 都成功，

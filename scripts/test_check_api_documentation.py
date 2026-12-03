@@ -13,7 +13,8 @@ import os
 from unittest.mock import patch
 
 from check_api_documentation import (declaration_key, doc_ir_digest, validate, write_offline_archive,
-                                     verify_agent_reading, validate_rendered_groups, main)
+                                     verify_agent_reading, validate_rendered_groups, main,
+                                     validate_nightly_sealing_inputs)
 from run_api_doc_examples import extract_example, load_profile, consumer_source, ROOT
 
 
@@ -180,12 +181,35 @@ class DocumentationContractTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'installation identity mismatch'):
             validate(document, contract, execution, expected_sdk={'binarySha256': {'cjc': 'different'}})
 
-    def test_matching_installation_receipt_cannot_override_the_contract_sdk(self):
+    def test_nightly_examples_require_the_explicit_verified_consumer_sdk(self):
         document, contract, execution = fixture()
         nightly = {'version': '1.3.0-alpha.20261129001031', 'binarySha256': {'cjc': 'nightly'}}
         execution['sdk'] = {'cjcVersion': nightly['version'], 'cjcSha256': 'nightly', 'installation': nightly}
         with self.assertRaisesRegex(ValueError, 'SDK identity mismatch'):
             validate(document, contract, execution, expected_sdk=nightly)
+        validate(document, contract, execution, expected_sdk=nightly, expected_cjc_version=nightly['version'])
+        execution['sdk']['installation'] = {**nightly, 'stdxSha256': 'other'}
+        with self.assertRaisesRegex(ValueError, 'installation identity mismatch'):
+            validate(document, contract, execution, expected_sdk=nightly, expected_cjc_version=nightly['version'])
+
+    def test_nightly_sealing_requires_the_original_sts_producer(self):
+        producer = {'version': '1.2.1', 'binarySha256': {'cjc': 'sts'}}
+        manifest = {'sdk': producer}
+        nightly = {'sdkTuple': 'linux-x64'}
+        execution = {'platform': 'linux'}
+        validate_nightly_sealing_inputs(manifest, execution, producer, nightly)
+        manifest['sdk'] = {**producer, 'binarySha256': {'cjc': 'different'}}
+        with self.assertRaisesRegex(ValueError, 'producer SDK.*STS receipt'):
+            validate_nightly_sealing_inputs(manifest, execution, producer, nightly)
+
+    def test_nightly_sealing_rejects_platform_specific_incomplete_evidence(self):
+        producer = {'version': '1.2.1'}
+        for installation, platform in (('windows-x64', 'linux'), ('linux-x64', 'windows'),
+                                       ('mac-aarch64', 'darwin'), ('linux-x64', 'darwin')):
+            with self.subTest(installation=installation, platform=platform):
+                with self.assertRaisesRegex(ValueError, 'requires Linux SDK and example evidence'):
+                    validate_nightly_sealing_inputs({'sdk': producer}, {'platform': platform},
+                                                    producer, {'sdkTuple': installation})
 
     def test_different_prelude_consumer_or_frozen_dependencies_cannot_reuse_evidence(self):
         for field in ('preludeSha256', 'profileSha256', 'consumerSha256', 'frozenSourceSha256'):

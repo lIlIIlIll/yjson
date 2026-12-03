@@ -3,7 +3,7 @@
 第一次使用 yjson，从项目 [README 的快速开始](../README.md#快速开始)运行一个
 `@JsonCodec` 示例。已有项目需要接入时，先看 [API 选择指南](choosing-an-api.md)。
 
-当前文档面向九包 `0.2.0` 候选。产品 CI、宏展开和文档生成使用 Cangjie STS `1.2.1`。
+当前文档面向九包 `0.2.0` 候选。正式文档使用 Cangjie STS `1.2.1` 生成；GitHub 产品 CI 使用另行固定的 Nightly。
 候选不代表已发布；实现、工具资格、示例、CI 与 Pages 的实际结果见
 [候选实施记录](implementation/cjdoc-020.md)。
 
